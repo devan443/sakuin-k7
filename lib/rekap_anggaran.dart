@@ -1,5 +1,8 @@
 part of 'main.dart';
 
+// Warna kategori digunakan bersama oleh diagram donat dan daftar keterangannya.
+const _warnaKategoriRekap = [kInk, kOrange, kPurple, kTeal, kNegative];
+
 // ================================
 // Bagian: pages/recap/donut_painter.dart
 // ================================
@@ -13,7 +16,7 @@ class DonutPainter extends CustomPainter {
     canvas.drawArc(rect,0,2*pi,false,paint..color=kLine);
     final total=values.fold<int>(0,(s,n)=>s+n);
     if(total<=0)return;
-    const palette=[kInk,kOrange,kPurple,kTeal,kNegative];
+    const palette=_warnaKategoriRekap;
     var start=-pi/2;
     for(var i=0;i<values.length;i++){
       final sweep=2*pi*values[i]/total;
@@ -37,8 +40,8 @@ class _RecapPageState extends State<RecapPage> {
     if(selected==2){
       final current=range??DateTimeRange(start:DateTime.now().subtract(const Duration(days:7)),end:DateTime.now());
       final result=await showDateRangePicker(context:context,firstDate:DateTime(2020),
-        lastDate:DateTime(2100),initialDateRange:current);
-      if(result==null)return;
+          lastDate:DateTime(2100),initialDateRange:current);
+      if(result==null||!mounted)return;
       setState((){period=2;range=result;});
     }else setState(()=>period=selected);
   }
@@ -54,16 +57,24 @@ class _RecapPageState extends State<RecapPage> {
     final filtered=s.entries.where(matches).toList();
     final income=filtered.where((e)=>e.kind=='income').fold<int>(0,(t,e)=>t+e.amount);
     final expense=filtered.where((e)=>e.kind=='expense').fold<int>(0,(t,e)=>t+e.amount);
-    final cats=<String,int>{};for(final e in filtered.where((e)=>e.kind=='expense')){
-      cats[e.category]=(cats[e.category]??0)+e.amount;
+    final cats=<String,int>{};
+    for(final e in filtered.where((e)=>e.kind=='expense')){
+      final category=e.category.trim().isEmpty?'Tanpa kategori':e.category.trim();
+      cats[category]=(cats[category]??0)+e.amount;
     }
     final ranked=cats.entries.toList()..sort((a,b)=>b.value.compareTo(a.value));
+    // Gabungkan kategori di luar empat terbesar agar diagram dan legenda konsisten.
+    final kategoriDitampilkan=<MapEntry<String,int>>[
+      ...ranked.take(4),
+      if(ranked.length>4)MapEntry('Lainnya',
+          ranked.skip(4).fold<int>(0,(total,item)=>total+item.value)),
+    ];
     final cashflow=List.generate(5,(index){
       final d=DateTime(now.year,now.month-4+index);
       final group=s.entries.where((e)=>e.time.year==d.year&&e.time.month==d.month);
       return (label:['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][d.month-1],
-        income:group.where((e)=>e.kind=='income').fold<int>(0,(v,e)=>v+e.amount),
-        expense:group.where((e)=>e.kind=='expense').fold<int>(0,(v,e)=>v+e.amount));
+      income:group.where((e)=>e.kind=='income').fold<int>(0,(v,e)=>v+e.amount),
+      expense:group.where((e)=>e.kind=='expense').fold<int>(0,(v,e)=>v+e.amount));
     });
     final maxBar=cashflow.fold<int>(0,(m,e)=>max(m,max(e.income,e.expense)));
     return ListView(padding:const EdgeInsets.fromLTRB(16,4,16,28),children:[
@@ -73,25 +84,38 @@ class _RecapPageState extends State<RecapPage> {
         Expanded(child:SakuinCard(color:kMint,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Text('Pemasukan',style:TextStyle(color:kPositive,fontSize:10,fontWeight:FontWeight.w700)),
           const SizedBox(height:8),FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
-            child:Text(money(income),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w900,color:kBlueDark))),
+              child:Text(money(income),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w900,color:kBlueDark))),
         ]))),const SizedBox(width:9),
         Expanded(child:SakuinCard(color:kPinkSoft,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Text('Pengeluaran',style:TextStyle(color:kNegative,fontSize:10,fontWeight:FontWeight.w700)),
           const SizedBox(height:8),FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
-            child:Text(money(expense),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w900,color:kBlueDark))),
+              child:Text(money(expense),style:const TextStyle(fontSize:16,fontWeight:FontWeight.w900,color:kBlueDark))),
         ]))),
-      ]),const SizedBox(height:16),
-      const Text('Grafik Cashflow',style:TextStyle(fontSize:14,fontWeight:FontWeight.w800,color:kText)),
+      ]),const SizedBox(height:9),
+      SakuinCard(child:Row(children:[
+        const Expanded(child:Text('Arus kas bersih periode dipilih',
+            style:TextStyle(fontSize:11,fontWeight:FontWeight.w700,color:kText))),
+        Text(money(income-expense),style:TextStyle(fontSize:13,fontWeight:FontWeight.w800,
+            color:income>=expense?kPositive:kNegative)),
+      ])),const SizedBox(height:16),
+      const Text('Grafik Arus Kas — 5 Bulan Terakhir',
+          style:TextStyle(fontSize:14,fontWeight:FontWeight.w800,color:kText)),
       const SizedBox(height:8),SakuinCard(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        const Row(children:[Expanded(child:Text('Perbandingan pemasukan & pengeluaran',
-          style:TextStyle(fontSize:11,fontWeight:FontWeight.w800))),
+        const Row(children:[Expanded(child:Text('Tren bulanan (tidak mengikuti filter ringkasan)',
+            style:TextStyle(fontSize:11,fontWeight:FontWeight.w800))),
           Icon(Icons.bar_chart_outlined,color:kInk,size:18)]),
-        const SizedBox(height:14),SizedBox(height:155,child:Row(crossAxisAlignment:CrossAxisAlignment.end,
-          children:[for(final m in cashflow)Expanded(child:Column(mainAxisAlignment:MainAxisAlignment.end,children:[
-            Expanded(child:Row(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.end,children:[
-              _cashBar(m.income,maxBar,kPositive),const SizedBox(width:4),_cashBar(m.expense,maxBar,kNegative),
-            ])),const SizedBox(height:7),Text(m.label,style:const TextStyle(fontSize:9,color:kMute)),
-          ]))])),const SizedBox(height:12),
+        const SizedBox(height:14),
+        if(maxBar==0)
+          const SizedBox(height:155,child:Center(
+              child:CaptionText('Belum ada pemasukan atau pengeluaran dalam 5 bulan terakhir.')))
+        else
+          SizedBox(height:155,child:Row(crossAxisAlignment:CrossAxisAlignment.end,
+              children:[for(final m in cashflow)Expanded(child:Column(mainAxisAlignment:MainAxisAlignment.end,children:[
+                Expanded(child:Row(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.end,children:[
+                  _cashBar(m.income,maxBar,kPositive),const SizedBox(width:4),_cashBar(m.expense,maxBar,kNegative),
+                ])),const SizedBox(height:7),Text(m.label,style:const TextStyle(fontSize:9,color:kMute)),
+              ]))])),
+        const SizedBox(height:12),
         const Row(mainAxisAlignment:MainAxisAlignment.center,children:[
           Icon(Icons.circle,color:kPositive,size:10),SizedBox(width:4),Text('Pemasukan',style:TextStyle(fontSize:9,color:kMute)),
           SizedBox(width:15),Icon(Icons.circle,color:kNegative,size:10),SizedBox(width:4),
@@ -100,34 +124,37 @@ class _RecapPageState extends State<RecapPage> {
       ])),const SizedBox(height:16),
       const Text('Pengeluaran per Kategori',style:TextStyle(fontSize:14,fontWeight:FontWeight.w800,color:kText)),
       const SizedBox(height:8),SakuinCard(child:Row(children:[
-        SizedBox(width:122,height:122,child:CustomPaint(painter:DonutPainter(ranked.map((e)=>e.value).toList()),
-          child:Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
-            const Text('Total',style:TextStyle(fontSize:9,color:kMute)),
-            FittedBox(fit:BoxFit.scaleDown,child:Text(money(expense),
-              style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:kText))),
-          ])))),const SizedBox(width:13),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            if(ranked.isEmpty)const CaptionText('Belum ada pengeluaran.'),
-            for(var i=0;i<ranked.length&&i<5;i++)Padding(padding:const EdgeInsets.symmetric(vertical:4),child:Row(children:[
-              Container(width:8,height:8,decoration:BoxDecoration(color:[kInk,kOrange,kPurple,kTeal,kNegative][i],
+        SizedBox(width:122,height:122,child:CustomPaint(
+            painter:DonutPainter(kategoriDitampilkan.map((e)=>e.value).toList()),
+            child:Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
+              const Text('Total',style:TextStyle(fontSize:9,color:kMute)),
+              FittedBox(fit:BoxFit.scaleDown,child:Text(money(expense),
+                  style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:kText))),
+            ])))),const SizedBox(width:13),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          if(kategoriDitampilkan.isEmpty)const CaptionText('Belum ada pengeluaran.'),
+          for(var i=0;i<kategoriDitampilkan.length;i++)Padding(
+              padding:const EdgeInsets.symmetric(vertical:4),child:Row(children:[
+            Container(width:8,height:8,decoration:BoxDecoration(color:_warnaKategoriRekap[i],
                 borderRadius:BorderRadius.circular(3))),
-              const SizedBox(width:6),Expanded(child:Text(ranked[i].key,style:const TextStyle(fontSize:9,color:kText),
+            const SizedBox(width:6),Expanded(child:Text(kategoriDitampilkan[i].key,
+                style:const TextStyle(fontSize:9,color:kText),
                 maxLines:1,overflow:TextOverflow.ellipsis)),
-              Text('${expense==0?0:(100*ranked[i].value/expense).round()}%',
+            Text('${expense==0?0:(100*kategoriDitampilkan[i].value/expense).round()}%',
                 style:const TextStyle(fontSize:9,fontWeight:FontWeight.w800,color:kText)),
-            ])),
           ])),
+        ])),
       ])),const SizedBox(height:12),
       Row(children:[Expanded(child:MiniShortcut(icon:Icons.account_balance_wallet_outlined,
-        title:'Smart Budget',subtitle:'Atur batas pengeluaran',onTap:()=>openPage(context,BudgetPage(store:s)))),
+          title:'Smart Budget',subtitle:'Atur batas pengeluaran',onTap:()=>openPage(context,BudgetPage(store:s)))),
         const SizedBox(width:8),Expanded(child:MiniShortcut(icon:Icons.lightbulb_outline,
-          title:'Spending Insight',subtitle:'Evaluasi keuangan',onTap:()=>openPage(context,InsightPage(store:s))))]),
+            title:'Spending Insight',subtitle:'Evaluasi keuangan',onTap:()=>openPage(context,InsightPage(store:s))))]),
       const SizedBox(height:12),const Text('Grafik menggunakan data transaksi yang dimuat dari server.',
-        style:TextStyle(fontSize:9,color:kMute)),
+          style:TextStyle(fontSize:9,color:kMute)),
     ]);
   }
   Widget _cashBar(int value,int maximum,Color color)=>Container(
-    width:14,height:maximum==0?3:max(3.0,115.0*value/maximum),
-    decoration:BoxDecoration(color:color,borderRadius:const BorderRadius.vertical(top:Radius.circular(4))));
+      width:14,height:maximum==0?3:max(3.0,115.0*value/maximum),
+      decoration:BoxDecoration(color:color,borderRadius:const BorderRadius.vertical(top:Radius.circular(4))));
 }
 
 // ================================
@@ -141,28 +168,28 @@ class _BudgetPageState extends State<BudgetPage>{
   Future<void> editLimit(String key)async {
     final controller=TextEditingController(text:rupiahDigits(widget.store.budgets[key]??0));
     await showDialog<void>(context:context,builder:(d)=>AlertDialog(title:Text('Ubah Anggaran $key'),
-      content:FlatField(label:'Batas nominal',controller:controller,numeric:true),actions:[
-      TextButton(onPressed:()=>Navigator.pop(d),child:const Text('Batal')),
-      TextButton(onPressed:()async{
-        try {await widget.store.setBudget(key,amountOf(controller.text));
-          if(d.mounted)Navigator.pop(d);
-        }catch(e){if(d.mounted)notice(d,'Gagal mengubah anggaran: $e');}
-      },child:const Text('Simpan'))]));
+        content:FlatField(label:'Batas nominal',controller:controller,numeric:true),actions:[
+          TextButton(onPressed:()=>Navigator.pop(d),child:const Text('Batal')),
+          TextButton(onPressed:()async{
+            try {await widget.store.setBudget(key,amountOf(controller.text));
+            if(d.mounted)Navigator.pop(d);
+            }catch(e){if(d.mounted)notice(d,'Gagal mengubah anggaran: $e');}
+          },child:const Text('Simpan'))]));
   }
   Future<void> _addBudget()async{
     var selected=SakuinStore.categories.first;
     final ctrl=TextEditingController();
     await showDialog<void>(context:context,builder:(d)=>StatefulBuilder(builder:(d,update)=>AlertDialog(
-      title:const Text('Tambah Anggaran'),content:Column(mainAxisSize:MainAxisSize.min,children:[
+        title:const Text('Tambah Anggaran'),content:Column(mainAxisSize:MainAxisSize.min,children:[
       DropdownButtonFormField<String>(value:selected,isExpanded:true,
-        items:SakuinStore.categories.map((c)=>DropdownMenuItem(value:c,
-          child:Text(c,style:const TextStyle(fontSize:12)))).toList(),
-        onChanged:(c){if(c!=null)update(()=>selected=c);}),
+          items:SakuinStore.categories.map((c)=>DropdownMenuItem(value:c,
+              child:Text(c,style:const TextStyle(fontSize:12)))).toList(),
+          onChanged:(c){if(c!=null)update(()=>selected=c);}),
       const SizedBox(height:10),FlatField(label:'Batas nominal',controller:ctrl,numeric:true),
     ]),actions:[TextButton(onPressed:()=>Navigator.pop(d),child:const Text('Batal')),
       TextButton(onPressed:()async{
         try {await widget.store.setBudget(selected,amountOf(ctrl.text));
-          if(d.mounted)Navigator.pop(d);
+        if(d.mounted)Navigator.pop(d);
         }catch(e){if(d.mounted)notice(d,'Gagal menyimpan anggaran: $e');}
       },child:const Text('Simpan'))])));
   }
@@ -175,48 +202,48 @@ class _BudgetPageState extends State<BudgetPage>{
       final utilization=limits==0?0.0:(spent/limits).clamp(0.0,1.0).toDouble();
       return ListView(padding:const EdgeInsets.fromLTRB(16,4,16,26),children:[
         FinanceHero(label:'Saldo tersedia di semua rekening',value:money(s.totalBalance),
-          detail:'${s.accounts.length} rekening aktif',icon:Icons.account_balance_wallet_outlined),
+            detail:'${s.accounts.length} rekening aktif',icon:Icons.account_balance_wallet_outlined),
         const SizedBox(height:12),SakuinCard(color:kYellowSoft,child:Row(children:[
           const Icon(Icons.warning_amber_rounded,color:kOrange,size:22),const SizedBox(width:10),
           Expanded(child:Text(limits<=0?'Tetapkan batas anggaran agar pengeluaran terpantau.':
-            spent>limits?'Pengeluaran bulan ini telah melewati anggaran.':
-            'Pengeluaran perlu diperhatikan. Sisa anggaran ${money(remaining)}.',
-            style:const TextStyle(fontSize:10,color:kText,fontWeight:FontWeight.w600))),
+          spent>limits?'Pengeluaran bulan ini telah melewati anggaran.':
+          'Pengeluaran perlu diperhatikan. Sisa anggaran ${money(remaining)}.',
+              style:const TextStyle(fontSize:10,color:kText,fontWeight:FontWeight.w600))),
         ])),const SizedBox(height:17),
         Row(children:[const Expanded(child:Text('Anggaran per Kategori',
-          style:TextStyle(fontSize:14,fontWeight:FontWeight.w800,color:kText))),
+            style:TextStyle(fontSize:14,fontWeight:FontWeight.w800,color:kText))),
           TextButton(onPressed:_addBudget,child:const Text('Edit batas +',style:TextStyle(fontSize:10,color:kInk)))]),
         const SizedBox(height:6),
         if(s.budgets.isEmpty)const SakuinCard(child:CaptionText('Belum ada batas anggaran. Tambahkan batas untuk setiap kategori.')),
         for(final b in s.budgets.entries)Padding(padding:const EdgeInsets.only(bottom:9),
-          child:InkWell(onTap:()=>editLimit(b.key),child:SakuinCard(child:Column(
-            crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Row(children:[CategoryGlyph(b.key,size:30),const SizedBox(width:9),
-              Expanded(child:Text(b.key,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800,color:kText))),
-              Text(b.value<=0?'—':'${(100*s.spent(b.key,now)/b.value).round()}%',
-                style:const TextStyle(fontSize:10,color:kMute,fontWeight:FontWeight.w700))]),
-            const SizedBox(height:9),ClipRRect(borderRadius:BorderRadius.circular(12),child:LinearProgressIndicator(
-              value:b.value<=0?0:(s.spent(b.key,now)/b.value).clamp(0.0,1.0).toDouble(),
-              backgroundColor:kGray,minHeight:8,
-              color:s.spent(b.key,now)>b.value?kNegative:const Color(0xFF119B83))),
-            const SizedBox(height:7),Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
-              Expanded(child:Text('Terpakai ${money(s.spent(b.key,now))}',style:const TextStyle(fontSize:9,color:kMute))),
-              Text('Limit ${money(b.value)}',style:const TextStyle(fontSize:9,color:kMute)),
-            ]),
-          ])))),
+            child:InkWell(onTap:()=>editLimit(b.key),child:SakuinCard(child:Column(
+                crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Row(children:[CategoryGlyph(b.key,size:30),const SizedBox(width:9),
+                Expanded(child:Text(b.key,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800,color:kText))),
+                Text(b.value<=0?'—':'${(100*s.spent(b.key,now)/b.value).round()}%',
+                    style:const TextStyle(fontSize:10,color:kMute,fontWeight:FontWeight.w700))]),
+              const SizedBox(height:9),ClipRRect(borderRadius:BorderRadius.circular(12),child:LinearProgressIndicator(
+                  value:b.value<=0?0:(s.spent(b.key,now)/b.value).clamp(0.0,1.0).toDouble(),
+                  backgroundColor:kGray,minHeight:8,
+                  color:s.spent(b.key,now)>b.value?kNegative:const Color(0xFF119B83))),
+              const SizedBox(height:7),Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+                Expanded(child:Text('Terpakai ${money(s.spent(b.key,now))}',style:const TextStyle(fontSize:9,color:kMute))),
+                Text('Limit ${money(b.value)}',style:const TextStyle(fontSize:9,color:kMute)),
+              ]),
+            ])))),
         const SizedBox(height:13),
         const Text('Simulasi Tahap Penghematan',style:TextStyle(fontSize:13,fontWeight:FontWeight.w800,color:kText)),
         const SizedBox(height:7),SakuinCard(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Text('Contoh jika pengeluaran turun 10%',style:TextStyle(fontSize:11,fontWeight:FontWeight.w700)),
           const SizedBox(height:10),Text('Penghematan potensial: ${money((spent*.1).round())}',
-            style:const TextStyle(color:kPositive,fontSize:12,fontWeight:FontWeight.w800)),
+              style:const TextStyle(color:kPositive,fontSize:12,fontWeight:FontWeight.w800)),
           const SizedBox(height:5),Text('Perkiraan pengeluaran: ${money((spent*.9).round())}',
-            style:const TextStyle(color:kMute,fontSize:10)),
+              style:const TextStyle(color:kMute,fontSize:10)),
           const SizedBox(height:8),const CaptionText('Simulasi matematis, bukan prediksi transaksi otomatis.'),
         ])),const SizedBox(height:10),
         SakuinCard(color:kMint,child:Row(children:[const Icon(Icons.check_circle_outline,color:kPositive),
           const SizedBox(width:8),Expanded(child:Text('Pemakaian anggaran: ${(utilization*100).round()}% · Pemasukan bulan ini ${money(income)}',
-            style:const TextStyle(fontSize:10)))])),
+              style:const TextStyle(fontSize:10)))])),
       ]);
     })),
   ])));
