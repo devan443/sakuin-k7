@@ -1,0 +1,5 @@
+{
+  "name": "sakuin-k7/backend",
+  "description": "Email workspace via PHPMailer (Cloudinary memakai cURL PHP)",
+  "require": {"php": ">=8.1", "phpmailer/phpmailer": "^6.10"}
+}
