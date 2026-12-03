@@ -1,5 +1,8 @@
 part of 'main.dart';
 
+// ================================
+// Bagian: pages/settings/settings_page.dart
+// ================================
 class SettingsPage extends StatelessWidget {
   const SettingsPage({required this.store,super.key});
   final SakuinStore store;
@@ -12,7 +15,7 @@ class SettingsPage extends StatelessWidget {
       const SizedBox(width:11),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(store.displayName,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:kText)),
         const SizedBox(height:2),Text(store.userEmail,style:const TextStyle(fontSize:9,color:kMute)),
-        Text('Workspace aktif: ${store.roleLabel}',style:const TextStyle(fontSize:10,color:kMute)),
+        const CaptionText('Owner / Anggota workspace'),
       ])),const Icon(Icons.chevron_right,color:kMute,size:18),
     ]))),const SizedBox(height:17),
     Text(tr('Akun & Kolaborasi'),style:TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:store.darkMode?Colors.white:kBlueDark)),
@@ -20,7 +23,7 @@ class SettingsPage extends StatelessWidget {
       _settingsRow(context,Icons.person_outline,'Profil & keamanan','Nama, email, dan akun',()=>_profile(context)),
       _settingsRow(context,Icons.groups_outlined,'Kelola Workspace',
           '${store.workspaceName} · ${store.roleLabel}',()=>openPage(context,WorkspacePage(store:store))),
-      if(store.canManageMembers)_settingsRow(context,Icons.group_add_outlined,'Undang Anggota','Undangan dan hak akses',
+      _settingsRow(context,Icons.group_add_outlined,'Undang Anggota','Undangan dan hak akses',
               ()=>openPage(context,WorkspacePage(store:store))),
       _settingsRow(context,Icons.lock_outline,'Ubah Kata Sandi','Keamanan akun MariaDB',()=>_password(context)),
     ])),const SizedBox(height:17),
@@ -49,51 +52,92 @@ class SettingsPage extends StatelessWidget {
         ])),const Icon(Icons.chevron_right,size:17,color:kMute),
       ])));
 
+  // Dialog profil dan sandi memakai status proses agar request tidak terkirim ganda.
   Future<void> _profile(BuildContext context) async {
     final name=TextEditingController(text:store.displayName);
-    await showDialog<void>(context:context,builder:(dialog)=>AlertDialog(
-        title:const Text('Informasi Akun'),
-        content:Column(mainAxisSize:MainAxisSize.min,children:[
-          FlatField(label:'Nama lengkap',controller:name),const SizedBox(height:10),
-          const FieldLabel('Email akun'),Text(store.userEmail,style:const TextStyle(fontSize:13)),
-        ]),actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('Batal')),
-      TextButton(onPressed:() async {
-        if(name.text.trim().length<2){notice(dialog,'Nama minimal 2 karakter.');return;}
-        try {
-          await store.updateProfile(name.text);
-          if(dialog.mounted)Navigator.pop(dialog);
-          if(context.mounted)notice(context,'Nama akun berhasil disimpan ke MariaDB.');
-        } catch(e){if(dialog.mounted)notice(dialog,'Gagal menyimpan profil: $e');}
-      },child:const Text('Simpan')),
-    ]));
+    bool saving=false;
+    try {
+      await showDialog<void>(context:context,builder:(dialog)=>StatefulBuilder(
+          builder:(dialog,update)=>AlertDialog(
+            title:const Text('Informasi Akun'),
+            content:Column(mainAxisSize:MainAxisSize.min,children:[
+              FlatField(label:'Nama lengkap',controller:name),const SizedBox(height:10),
+              const FieldLabel('Email akun'),
+              Text(store.userEmail,style:const TextStyle(fontSize:13)),
+            ]),actions:[
+            TextButton(onPressed:saving?null:()=>Navigator.pop(dialog),child:const Text('Batal')),
+            TextButton(onPressed:saving?null:() async {
+              final nama=name.text.trim();
+              if(nama.length<2 || nama.length>120){
+                notice(dialog,'Nama lengkap harus 2–120 karakter.');return;
+              }
+              if(nama==store.displayName.trim()){
+                Navigator.pop(dialog);
+                if(context.mounted)notice(context,'Nama akun tidak berubah.');
+                return;
+              }
+              update(()=>saving=true);
+              try {
+                await store.updateProfile(nama);
+                if(dialog.mounted)Navigator.pop(dialog);
+                if(context.mounted)notice(context,'Nama akun berhasil disimpan.');
+              } catch(e){
+                if(dialog.mounted)notice(dialog,'Gagal menyimpan profil: $e');
+              } finally {
+                if(dialog.mounted)update(()=>saving=false);
+              }
+            },child:Text(saving?'Menyimpan...':'Simpan')),
+          ],
+          )));
+    } finally {
+      name.dispose();
+    }
   }
+
   Future<void> _password(BuildContext context) async {
     final old=TextEditingController(),fresh=TextEditingController(),confirm=TextEditingController();
-    bool busy=false;
-    await showDialog<void>(context:context,builder:(dialog)=>StatefulBuilder(
-        builder:(dialog,setDialog)=>AlertDialog(title:const Text('Ubah Kata Sandi'),
-            content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,
-                crossAxisAlignment:CrossAxisAlignment.start,children:[
-                  const FieldLabel('Kata sandi saat ini'),TextField(controller:old,obscureText:true),
-                  const SizedBox(height:10),const FieldLabel('Kata sandi baru (min. 8 karakter)'),
-                  TextField(controller:fresh,obscureText:true),
-                  const SizedBox(height:10),const FieldLabel('Konfirmasi kata sandi baru'),
-                  TextField(controller:confirm,obscureText:true),
-                ])),actions:[
-              TextButton(onPressed:busy?null:()=>Navigator.pop(dialog),child:const Text('Batal')),
-              TextButton(onPressed:busy?null:() async {
-                if(fresh.text.length<8 || fresh.text!=confirm.text) {
-                  notice(dialog,'Kata sandi minimal 8 karakter dan konfirmasi harus sama.');return;
-                }
-                setDialog(()=>busy=true);
-                try {
-                  await store.changePassword(old.text,fresh.text);
-                  if(dialog.mounted)Navigator.pop(dialog);
-                  if(context.mounted)notice(context,'Kata sandi akun berhasil diganti.');
-                } catch(e){if(dialog.mounted)notice(dialog,'Gagal mengubah kata sandi: $e');}
-                finally {if(dialog.mounted)setDialog(()=>busy=false);}
-              },child:const Text('Simpan')),
-            ])));
+    bool saving=false;
+    try {
+      await showDialog<void>(context:context,builder:(dialog)=>StatefulBuilder(
+          builder:(dialog,update)=>AlertDialog(title:const Text('Ubah Kata Sandi'),
+              content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,
+                  crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    const FieldLabel('Kata sandi saat ini'),
+                    TextField(controller:old,obscureText:true,enabled:!saving),
+                    const SizedBox(height:10),const FieldLabel('Kata sandi baru (min. 8 karakter)'),
+                    TextField(controller:fresh,obscureText:true,enabled:!saving),
+                    const SizedBox(height:10),const FieldLabel('Konfirmasi kata sandi baru'),
+                    TextField(controller:confirm,obscureText:true,enabled:!saving),
+                  ])),actions:[
+                TextButton(onPressed:saving?null:()=>Navigator.pop(dialog),child:const Text('Batal')),
+                TextButton(onPressed:saving?null:() async {
+                  if(old.text.isEmpty){
+                    notice(dialog,'Isi kata sandi saat ini terlebih dahulu.');return;
+                  }
+                  if(fresh.text.length<8 || fresh.text.length>200){
+                    notice(dialog,'Kata sandi baru harus 8–200 karakter.');return;
+                  }
+                  if(fresh.text==old.text){
+                    notice(dialog,'Kata sandi baru harus berbeda dari kata sandi lama.');return;
+                  }
+                  if(fresh.text!=confirm.text){
+                    notice(dialog,'Konfirmasi kata sandi baru belum sama.');return;
+                  }
+                  update(()=>saving=true);
+                  try {
+                    await store.changePassword(old.text,fresh.text);
+                    if(dialog.mounted)Navigator.pop(dialog);
+                    if(context.mounted)notice(context,'Kata sandi akun berhasil diganti.');
+                  } catch(e){
+                    if(dialog.mounted)notice(dialog,'Gagal mengubah kata sandi: $e');
+                  } finally {
+                    if(dialog.mounted)update(()=>saving=false);
+                  }
+                },child:Text(saving?'Menyimpan...':'Simpan')),
+              ])));
+    } finally {
+      old.dispose();fresh.dispose();confirm.dispose();
+    }
   }
   void _theme(BuildContext context) {
     showDialog<void>(context:context,builder:(dialog)=>AlertDialog(
@@ -165,25 +209,31 @@ class SettingsPage extends StatelessWidget {
     ]),actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('Selesai'))]));
   }
   void _dataManagement(BuildContext context) {
-    showDialog<void>(context:context,builder:(dialog)=>AlertDialog(
-        title:const Text('Manajemen Data'),content:Column(mainAxisSize:MainAxisSize.min,
-        crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('Sumber data: MariaDB lokal (XAMPP)',style:TextStyle(fontSize:12)),
-          const SizedBox(height:10),
-          Text('Workspace: ${store.workspaceName}',style:const TextStyle(fontSize:12)),
-          Text('Rekening: ${store.accounts.length}',style:const TextStyle(fontSize:12)),
-          Text('Riwayat transaksi/transfer termuat: ${store.entries.length}',style:const TextStyle(fontSize:12)),
-          Text('Hutang/piutang: ${store.debts.length}',style:const TextStyle(fontSize:12)),
-          const SizedBox(height:10),
-          const CaptionText('Sinkronisasi ulang tidak menghapus atau mereset data.'),
-        ]),actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('Tutup')),
-      TextButton(onPressed:() async {
-        try {
-          await store.refreshFinance();
-          if(dialog.mounted)Navigator.pop(dialog);
-          if(context.mounted)notice(context,'Data berhasil dimuat ulang dari MariaDB.');
-        }catch(e){if(dialog.mounted)notice(dialog,'Sinkronisasi gagal: $e');}
-      },child:const Text('Muat Ulang'))]));
+    bool syncing=false;
+    showDialog<void>(context:context,builder:(dialog)=>StatefulBuilder(
+        builder:(dialog,update)=>AlertDialog(
+            title:const Text('Manajemen Data'),content:Column(mainAxisSize:MainAxisSize.min,
+            crossAxisAlignment:CrossAxisAlignment.start,children:[
+              const Text('Sumber data: MariaDB lokal (XAMPP)',style:TextStyle(fontSize:12)),
+              const SizedBox(height:10),
+              Text('Workspace: ${store.workspaceName}',style:const TextStyle(fontSize:12)),
+              Text('Rekening: ${store.accounts.length}',style:const TextStyle(fontSize:12)),
+              Text('Riwayat transaksi/transfer termuat: ${store.entries.length}',style:const TextStyle(fontSize:12)),
+              Text('Hutang/piutang: ${store.debts.length}',style:const TextStyle(fontSize:12)),
+              const SizedBox(height:10),
+              const CaptionText('Sinkronisasi ulang tidak menghapus atau mereset data.'),
+            ]),actions:[TextButton(onPressed:syncing?null:()=>Navigator.pop(dialog),child:const Text('Tutup')),
+          TextButton(onPressed:syncing?null:() async {
+            update(()=>syncing=true);
+            try {
+              await store.refreshFinance();
+              if(dialog.mounted)Navigator.pop(dialog);
+              if(context.mounted)notice(context,'Data berhasil dimuat ulang dari MariaDB.');
+            }catch(e){
+              if(dialog.mounted)notice(dialog,'Sinkronisasi gagal: $e');
+            }finally{
+              if(dialog.mounted)update(()=>syncing=false);
+            }
+          },child:Text(syncing?'Memuat...':'Muat Ulang'))])));
   }
 }
-
