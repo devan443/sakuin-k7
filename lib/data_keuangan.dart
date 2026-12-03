@@ -1,8 +1,6 @@
 part of 'main.dart';
 
-// ================================
-// Bagian: data/sakuin_store.dart
-// ================================
+
 class SakuinStore extends ChangeNotifier {
   final SharedPreferencesAsync prefs=SharedPreferencesAsync();
   final SakuinApi api = SakuinApi();
@@ -16,7 +14,7 @@ class SakuinStore extends ChangeNotifier {
   final List<Map<String,dynamic>> pendingInvites=[];
   final List<Map<String,dynamic>> members=[];
   final List<Map<String,dynamic>> invites=[];
-  // Token disimpan hanya dalam memori, tidak di SharedPreferences/browser storage.
+
   String? sessionToken;
   int? activeWorkspaceId;
   String workspaceRole='owner';
@@ -56,14 +54,14 @@ class SakuinStore extends ChangeNotifier {
       } else {
         _seedDesignReferences();
       }
-    } catch (_) { // Jangan menimpa data yang mungkin rusak; tampilkan kosong saja.
+    } catch (_) {
       accounts.clear(); entries.clear(); debts.clear(); budgets.clear();
     }
     loading=false;notifyListeners();
   }
 
   void _seedDesignReferences() {
-    // Data contoh bawaan dari tampilan rancangan, dapat diubah pengguna.
+
     accounts.addAll([
       PocketAccount(id:'bca',name:'BCA',opening:850000),
       PocketAccount(id:'bri',name:'BRI',opening:1000000),
@@ -85,8 +83,7 @@ class SakuinStore extends ChangeNotifier {
     ]);
     budgets.addAll({'Makanan & Minuman':3000000,'Belanja Bulanan':1500000,
       'Hiburan':2500000,'Tagihan Rutin':1500000,'Transportasi':1500000});
-    // Saldo hutang/piutang pembuka dari rancangan: belum dicatat sebagai
-    // transaksi baru, sebab saldo awal rekening sudah mencerminkannya.
+
     debts.addAll([
       PocketDebt(id:'debt1',name:'Budi Santoso',total:1500000,remaining:1000000,
           isDebt:true,accountId:'bca',date:days(12),note:'Pinjaman kebutuhan rumah'),
@@ -100,8 +97,7 @@ class SakuinStore extends ChangeNotifier {
   }
 
   Future<void> save() async {
-    // Catatan: yang disimpan di sini masih data keuangan lokal, bukan sesi server.
-    // Hash kata sandi dari versi lama tidak lagi ditulis ulang.
+
     final data={'displayName':displayName,'userEmail':userEmail,
       'workspaceName':workspaceName,
       'accounts':accounts.map((a)=>a.toJson()).toList(),
@@ -112,7 +108,7 @@ class SakuinStore extends ChangeNotifier {
   }
   void changed() {
     notifyListeners();
-    // Data MariaDB tidak boleh diam-diam ditulis ulang ke cache keuangan lama.
+
     if (!remoteFinance) save();
   }
   String get accountInitials=>initials(displayName.isEmpty?'SAKUIN':displayName);
@@ -243,7 +239,7 @@ class SakuinStore extends ChangeNotifier {
     displayName='${remoteUser['name']??''}';
     userEmail='${remoteUser['email']??''}';
     try {
-      // Harus berhasil dahulu sebelum menampilkan beranda. Jangan tampilkan saldo contoh.
+
       await refreshFinance();
     } catch (_) {
       sessionToken=null;
@@ -270,7 +266,7 @@ class SakuinStore extends ChangeNotifier {
   }
 
   Future<void> refreshFinance() async {
-    // Satu sumber kebenaran: saldo dan transaksi dihitung dari database server.
+
     final json=await financeRequest('dashboard');
     final rawAccounts=json['accounts'];
     final rawTransactions=json['transactions'];
@@ -318,7 +314,7 @@ class SakuinStore extends ChangeNotifier {
     }
     freshEntries.sort((a,b)=>b.time.compareTo(a.time));
 
-    // Hutang/piutang dan batas anggaran juga dibaca agar contoh lokal tidak bercampur.
+
     final freshDebts=<PocketDebt>[];
     final rawDebts=json['debts'];
     if(rawDebts is List) {
@@ -412,8 +408,7 @@ class SakuinStore extends ChangeNotifier {
     await refreshFinance();
     return true;
   }
-  /// Simpan transaksi dulu, baru upload foto. Jika Cloudinary gagal, jangan
-  /// mengulang transaksi: gunakan retryReceiptUpload(transactionId) saja.
+
   Future<ScanSaveResult> saveScannedEntry(PocketEntry entry, Uint8List image, String ocrText) async {
     _ensureEditor();
     final categoryId=_categoryId('expense',entry.category);
