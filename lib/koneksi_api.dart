@@ -12,10 +12,7 @@ class SakuinApiException implements Exception {
 }
 
 class SakuinApi {
-  // Untuk Chrome dan Windows Desktop: localhost menuju Apache di PC yang sama.
-  // Untuk emulator Android: 10.0.2.2 menuju localhost PC pengembang.
-  // Jika menggunakan HP fisik, tentukan IP laptop dengan --dart-define:
-  // --dart-define=SAKUIN_API_URL=http://192.168.1.10/sakuin_api/api.php
+
   static const customApiUrl = String.fromEnvironment('SAKUIN_API_URL');
 
   String get apiUrl {
@@ -27,11 +24,11 @@ class SakuinApi {
   }
 
   Future<Map<String, dynamic>> request(
-    String action,
-    Map<String, dynamic> params, {
-    String? token,
-    Duration timeout = const Duration(seconds: 15),
-  }) async {
+      String action,
+      Map<String, dynamic> params, {
+        String? token,
+        Duration timeout = const Duration(seconds: 15),
+      }) async {
     final payload = <String, dynamic>{
       ...params,
       'action': action,
@@ -42,14 +39,14 @@ class SakuinApi {
     try {
       response = await http
           .post(
-            Uri.parse(apiUrl),
-            headers: <String, String>{
-              'Content-Type': 'application/json; charset=utf-8',
-              if (token != null) 'Authorization': 'Bearer $token',
-              if (token != null) 'X-Sakuin-Token': token,
-            },
-            body: jsonEncode(payload),
-          )
+        Uri.parse(apiUrl),
+        headers: <String, String>{
+          'Content-Type': 'application/json; charset=utf-8',
+          if (token != null) 'Authorization': 'Bearer $token',
+          if (token != null) 'X-Sakuin-Token': token,
+        },
+        body: jsonEncode(payload),
+      )
           .timeout(timeout);
     } on TimeoutException {
       throw const SakuinApiException(

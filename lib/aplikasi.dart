@@ -1,8 +1,5 @@
 part of 'main.dart';
 
-// ================================
-// Bagian: app/sakuin_app.dart
-// ================================
 class SakuinApp extends StatefulWidget {const SakuinApp({super.key});@override State<SakuinApp> createState()=>_SakuinAppState();}
 class _SakuinAppState extends State<SakuinApp> {
   final store=SakuinStore();
@@ -43,12 +40,6 @@ class _SakuinAppState extends State<SakuinApp> {
   ));
 }
 
-// ---- Komponen visual mengikuti halaman PNG 393 x 852 ----
-// KOMPONEN UI FINAL. Semua tombol tetap memakai onTap dari kode sebelumnya.
-
-// ================================
-// Bagian: core/app_colors.dart
-// ================================
 const kInk = Color(0xFF1165CB);              // biru brand
 const kText = Color(0xFF193452);             // navy
 const kMute = Color(0xFF7C8FA9);             // secondary label
@@ -62,7 +53,7 @@ const kWhite = Colors.white;
 const kBlueMedium = Color(0xFF59A9F2);
 const kBlueTint = Color(0xFFDCEBFF);
 const kMint = Color(0xFFDDF8F0);
-const kCanvas = Color(0xFFEDF5FF);
+const kCanvas = Color(0xFFEBF4FF);
 const kOrange = Color(0xFFF0A321);
 const kPurple = Color(0xFF8061D6);
 const kPinkSoft = Color(0xFFFFEBEF);
@@ -70,12 +61,6 @@ const kYellowSoft = Color(0xFFFFF3D9);
 const kBlueDark = Color(0xFF0D377E);
 const kBlueLight = Color(0xFF087DDD);
 
-// Pengaturan format hanya mengubah tampilan, nominal API tetap angka integer.
-
-// ================================
-// Bagian: core/app_preferences.dart
-// ================================
-/// Preferensi lokal, tidak memengaruhi nominal atau data MariaDB.
 class AppLanguage {
   static String code='id';
 }
@@ -113,9 +98,6 @@ const Map<String,String> englishUiLabels = <String,String>{
 
 String tr(String source) => AppLanguage.code=='en' ? (englishUiLabels[source]??source) : source;
 
-// ================================
-// Bagian: core/money_and_formatters.dart
-// ================================
 String activeMoneyFormat='prefix'; // prefix / spaced / suffix
 String money(int amount) {
   final raw = amount.abs().toString().replaceAllMapped(
@@ -128,12 +110,9 @@ String money(int amount) {
 }
 int amountOf(String value) => int.tryParse(value.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
 
-// Tampilan saja: 1000 -> 1.000. Nilai yang dikirim ke PHP tetap integer 1000.
 String rupiahDigits(int amount) => amount.toString().replaceAllMapped(
     RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
 
-/// Memformat pemisah ribuan ketika mengetik, sambil menjaga posisi kursor.
-/// Dipakai pada nominal transaksi, saldo awal, transfer, dan isian rupiah lain.
 class RupiahInputFormatter extends TextInputFormatter {
   const RupiahInputFormatter();
   static final RegExp _nonDigits = RegExp(r'[^0-9]');
@@ -149,7 +128,6 @@ class RupiahInputFormatter extends TextInputFormatter {
     final formatted = digits.replaceAllMapped(
         RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
 
-    // Hitung digit sebelum kursor, supaya mengedit di tengah angka tetap nyaman.
     final oldCursor = newValue.selection.baseOffset;
     final safeCursor = oldCursor < 0
         ? newValue.text.length
@@ -181,7 +159,7 @@ class RupiahInputFormatter extends TextInputFormatter {
 
 int integerOf(Object? raw) => raw is num ? raw.toInt() : int.tryParse('$raw') ?? 0;
 String sqlDate(DateTime date) => '${date.year.toString().padLeft(4,'0')}-${date.month.toString().padLeft(2,'0')}-${date.day.toString().padLeft(2,'0')}';
-// Format sementara untuk menjaga Catatan di kolom description VARCHAR(240).
+
 const entryNoteSeparator='\n[Catatan SAKUIN]\n';
 String encodeDescription(PocketEntry entry) => entry.note.trim().isEmpty
     ? entry.title : '${entry.title}$entryNoteSeparator${entry.note.trim()}';
@@ -201,9 +179,6 @@ String initials(String name) {
   return (words.first[0] + (words.length > 1 ? words.last[0] : '')).toUpperCase();
 }
 
-// ================================
-// Bagian: models/pocket_models.dart
-// ================================
 class PocketAccount {
   PocketAccount({required this.id, required this.name, required this.opening, this.serverBalance});
   String id;
@@ -214,8 +189,6 @@ class PocketAccount {
   factory PocketAccount.fromJson(Map<String,dynamic> j) => PocketAccount(id:j['id'] as String, name:j['name'] as String, opening:(j['opening'] as num).toInt());
 }
 
-// kind: income / expense / transfer / adjustment.  Adjustment dipakai
-// untuk arus kas hutang-piutang, bukan dihitung sebagai pemasukan/pengeluaran.
 class PocketEntry {
   PocketEntry({required this.id, required this.title, required this.category,
     required this.accountId, required this.amount, required this.kind,
@@ -258,22 +231,19 @@ class ScanSaveResult {
   final String? uploadError;
 }
 
-// ================================
-// Bagian: pages/shell/sakuin_shell.dart
-// ================================
 class SakuinShell extends StatefulWidget {const SakuinShell({required this.store,super.key});final SakuinStore store;
 @override State<SakuinShell> createState()=>_SakuinShellState();}
 class _SakuinShellState extends State<SakuinShell> {
   int index=0;
   @override Widget build(BuildContext context)=>AnimatedBuilder(animation:widget.store,builder:(context,_)=>Scaffold(
     body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:480),
-      child:SafeArea(child:IndexedStack(index:index,children:[
-        TransactionsPage(store:widget.store),AccountsPage(store:widget.store),
-        RecapPage(store:widget.store),DebtPage(store:widget.store),SettingsPage(store:widget.store),
-      ])))),
+        child:SafeArea(child:IndexedStack(index:index,children:[
+          TransactionsPage(store:widget.store),AccountsPage(store:widget.store),
+          RecapPage(store:widget.store),DebtPage(store:widget.store),SettingsPage(store:widget.store),
+        ])))),
     bottomNavigationBar:SafeArea(top:false,child:Center(heightFactor:1,child:ConstrainedBox(
-      constraints:const BoxConstraints(maxWidth:480),child:Container(
-        padding:const EdgeInsets.fromLTRB(4,7,4,6),
+        constraints:const BoxConstraints(maxWidth:480),child:Container(
+        padding:const EdgeInsets.fromLTRB(4,8,4,8),
         decoration:const BoxDecoration(color:kWhite,border:Border(top:BorderSide(color:kLine))),
         child:Row(children:[
           _tab('Transaksi',Icons.receipt_long_outlined,0),
@@ -284,12 +254,11 @@ class _SakuinShellState extends State<SakuinShell> {
         ]))))),
   ));
   Widget _tab(String label,IconData icon,int idx)=>Expanded(child:InkWell(
-    onTap:()=>setState(()=>index=idx),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      Container(height:29,width:40,decoration:BoxDecoration(color:index==idx?kBlueTint:Colors.transparent,
+      onTap:()=>setState(()=>index=idx),child:Column(mainAxisSize:MainAxisSize.min,children:[
+    Container(height:29,width:40,decoration:BoxDecoration(color:index==idx?kBlueTint:Colors.transparent,
         borderRadius:BorderRadius.circular(14)),
         child:Icon(icon,color:index==idx?kInk:kMute,size:19)),
-      const SizedBox(height:2),Text(tr(label),style:TextStyle(fontSize:9,color:index==idx?kInk:kMute,
+    const SizedBox(height:2),Text(tr(label),style:TextStyle(fontSize:9,color:index==idx?kInk:kMute,
         fontWeight:index==idx?FontWeight.w800:FontWeight.w400),maxLines:1),
-    ])));
+  ])));
 }
-

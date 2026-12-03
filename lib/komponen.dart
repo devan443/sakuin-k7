@@ -1,74 +1,146 @@
 part of 'main.dart';
 
-// ================================
-// Bagian: widgets/shared_widgets.dart
-// ================================
+class SakuinBrand extends StatelessWidget {
+  const SakuinBrand({this.compact=false,super.key});
+  final bool compact;
+  @override Widget build(BuildContext context)=>Row(mainAxisSize:MainAxisSize.min,children:[
+    Image.asset('assets/branding/sakuin_mark.png',width:compact?39:62,height:compact?39:62,fit:BoxFit.contain),
+    const SizedBox(width:5),Text('SAKUIN',style:TextStyle(color:kBlueDark,
+        fontSize:compact?18:25,fontWeight:FontWeight.w900,letterSpacing:.3)),
+  ]);
+}
+class ReadOnlyBanner extends StatelessWidget {
+  const ReadOnlyBanner({super.key});
+  @override Widget build(BuildContext context)=>SakuinCard(color:kBlueTint,child:const Row(children:[
+    Icon(Icons.visibility_outlined,color:kBlueDark,size:20),SizedBox(width:10),
+    Expanded(child:Text('Mode Viewer • Hanya melihat data. Untuk mengubah transaksi, minta akses Editor kepada Owner.',
+        style:TextStyle(fontSize:11,color:kBlueDark,fontWeight:FontWeight.w600))),
+  ]));
+}
+class ReadOnlyPage extends StatelessWidget {
+  const ReadOnlyPage({required this.title,super.key});
+  final String title;
+  @override Widget build(BuildContext context)=>Scaffold(body:SafeArea(child:Column(children:[
+    ScreenHeader(title:title,back:true),const Padding(padding:EdgeInsets.all(18),child:ReadOnlyBanner()),
+  ])));
+}
+String? accountBrandAsset(String name){
+  final n=name.trim().toLowerCase();
+  if(n=='bca'||n.startsWith('bca '))return 'assets/rekening/bca.png';
+  if(n=='bri'||n.startsWith('bri '))return 'assets/rekening/bri.png';
+  if(n=='mandiri'||n.startsWith('mandiri '))return 'assets/rekening/mandiri.png';
+  if(n=='dana'||n.startsWith('dana '))return 'assets/rekening/dana.png';
+  if(n=='ovo'||n.startsWith('ovo '))return 'assets/rekening/ovo.png';
+  if(n.contains('merchant'))return 'assets/rekening/merchant.png';
+  if(n=='tunai'||n=='cash'||n.startsWith('tunai '))return 'assets/rekening/tunai.png';
+  return null;
+}
+String accountTypeLabel(String name){
+  final n=name.toLowerCase();
+  if(n.contains('tunai')||n=='cash')return 'Tunai';
+  if(n.contains('dana')||n.contains('ovo')||n.contains('gopay')||n.contains('shopeepay'))return 'E-Wallet';
+  if(n.contains('merchant'))return 'Akun Merchant';
+  return 'Rekening Bank';
+}
+class AccountBrandIcon extends StatelessWidget {
+  const AccountBrandIcon(this.name,{this.size=42,super.key});
+  final String name;final double size;
+  @override Widget build(BuildContext context){
+    final path=accountBrandAsset(name);
+    final bg=name.toLowerCase().contains('ovo')?const Color(0xFFF0EAFE):kBlueTint;
+    return Container(width:size,height:size,padding:EdgeInsets.all(size*.13),
+        decoration:BoxDecoration(color:bg,borderRadius:BorderRadius.circular(size*.26)),
+        child:path!=null?Image.asset(path,fit:BoxFit.contain):Icon(
+            name.toLowerCase().contains('gopay')?Icons.account_balance_wallet_outlined:Icons.account_balance_outlined,
+            color:kInk,size:size*.56));
+  }
+}
+String? categoryAsset(String name){
+  final c=name.toLowerCase();
+  if(c.contains('makan'))return 'assets/kategori/makanan.png';
+  if(c.contains('belanja'))return 'assets/kategori/belanja.png';
+  if(c.contains('hadiah'))return 'assets/kategori/hadiah.png';
+  if(c.contains('donasi'))return 'assets/kategori/donasi.png';
+  if(c.contains('investasi'))return 'assets/kategori/investasi.png';
+  if(c.contains('kesehatan'))return 'assets/kategori/kesehatan.png';
+  if(c.contains('liburan'))return 'assets/kategori/liburan.png';
+  if(c.contains('pajak'))return 'assets/kategori/pajak.png';
+  if(c.contains('pembayaran'))return 'assets/kategori/pembayaran.png';
+  if(c.contains('bisnis'))return 'assets/kategori/bisnis.png';
+  if(c.contains('rumah'))return 'assets/kategori/rumah.png';
+  if(c.contains('tagihan'))return 'assets/kategori/tagihan.png';
+  if(c.contains('transport'))return 'assets/kategori/transportasi.png';
+  if(c.contains('biaya admin'))return 'assets/kategori/biaya_admin.png';
+  return null;
+}
+
+
+
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton(this.text,{required this.onTap,this.outline=false,this.icon,super.key});
   final String text;final VoidCallback? onTap;final bool outline;final IconData? icon;
-  @override Widget build(BuildContext context)=>SizedBox(width:double.infinity,height:46,
-    child:OutlinedButton(onPressed:onTap,
-      style:OutlinedButton.styleFrom(backgroundColor:outline?kWhite:kInk,
-        foregroundColor:outline?kInk:kWhite,disabledForegroundColor:kMute,
-        side:BorderSide(color:outline?kLine:kInk),
-        shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(10)),
-        padding:const EdgeInsets.symmetric(horizontal:12)),
-      child:Row(mainAxisAlignment:MainAxisAlignment.center,mainAxisSize:MainAxisSize.min,children:[
-        if(icon!=null)...[Icon(icon,size:16),const SizedBox(width:7)],
-        Text(tr(text),style:const TextStyle(fontWeight:FontWeight.w800,fontSize:12)),
-      ]),
-    ));
+  @override Widget build(BuildContext context)=>SizedBox(width:double.infinity,height:48,
+      child:OutlinedButton(onPressed:onTap,
+        style:OutlinedButton.styleFrom(backgroundColor:outline?kWhite:kInk,
+            foregroundColor:outline?kInk:kWhite,disabledForegroundColor:kMute,
+            side:BorderSide(color:outline?kLine:kInk),
+            shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(13)),
+            padding:const EdgeInsets.symmetric(horizontal:12)),
+        child:Row(mainAxisAlignment:MainAxisAlignment.center,mainAxisSize:MainAxisSize.min,children:[
+          if(icon!=null)...[Icon(icon,size:16),const SizedBox(width:7)],
+          Text(tr(text),style:const TextStyle(fontWeight:FontWeight.w800,fontSize:12)),
+        ]),
+      ));
 }
 class SakuinCard extends StatelessWidget {
   const SakuinCard({required this.child,this.color=kWhite,this.padding=14,this.border=false,super.key});
   final Widget child;final Color color;final double padding;final bool border;
   @override Widget build(BuildContext context)=>Container(
-    padding:EdgeInsets.all(padding),
-    decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(14),
-      border:border?Border.all(color:kLine):null,
-      boxShadow:color==kWhite?[BoxShadow(color:kBlueDark.withOpacity(.045),blurRadius:16,offset:const Offset(0,5))]:null),
-    child:child);
+      padding:EdgeInsets.all(padding),
+      decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(17),
+          border:border?Border.all(color:kLine):null,
+          boxShadow:color==kWhite?[BoxShadow(color:kBlueDark.withValues(alpha:.07),blurRadius:20,offset:const Offset(0,7))]:null),
+      child:child);
 }
 class WalletMark extends StatelessWidget {
   const WalletMark({this.size=60,super.key});final double size;
-  @override Widget build(BuildContext context)=>Container(width:size,height:size,
-    decoration:BoxDecoration(color:const Color(0xFFDFECFF),borderRadius:BorderRadius.circular(size*.25)),
-    child:Icon(Icons.account_balance_wallet_rounded,size:size*.53,color:kBlueDark));
+  @override Widget build(BuildContext context)=>Image.asset(
+      'assets/branding/sakuin_mark.png',width:size,height:size,fit:BoxFit.contain);
 }
 class ScreenHeader extends StatelessWidget {
   const ScreenHeader({required this.title,this.subtitle='',this.back=false,this.store,this.horizontalPadding=16,super.key});
   final String title,subtitle;final bool back;final SakuinStore? store;final double horizontalPadding;
   @override Widget build(BuildContext context)=>Padding(
-    padding:EdgeInsets.fromLTRB(horizontalPadding,14,horizontalPadding,15),
-    child:Row(children:[
-      if(back)...[InkWell(onTap:()=>Navigator.of(context).maybePop(),
-        child:const Padding(padding:EdgeInsets.only(right:12),child:Icon(Icons.chevron_left,size:25,color:kText)))],
-      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text(tr(title),style:TextStyle(fontSize:17,fontWeight:FontWeight.w800,color:Theme.of(context).brightness==Brightness.dark?Colors.white:kText,letterSpacing:-.3)),
-        if(subtitle.isNotEmpty)...[const SizedBox(height:2),Text(subtitle,
-          style:const TextStyle(fontSize:10,color:kMute))],
-      ])),
-      if(store!=null)CircleAvatar(radius:17,backgroundColor:kBlueDark,
-        child:Text(store!.accountInitials,style:const TextStyle(color:kWhite,fontSize:10,fontWeight:FontWeight.w700))),
-    ]));
+      padding:EdgeInsets.fromLTRB(horizontalPadding,14,horizontalPadding,15),
+      child:Row(children:[
+        if(back)...[InkWell(onTap:()=>Navigator.of(context).maybePop(),
+            child:const Padding(padding:EdgeInsets.only(right:12),child:Icon(Icons.chevron_left,size:25,color:kText)))],
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(tr(title),style:TextStyle(fontSize:17,fontWeight:FontWeight.w800,color:Theme.of(context).brightness==Brightness.dark?Colors.white:kText,letterSpacing:-.3)),
+          if(subtitle.isNotEmpty)...[const SizedBox(height:2),Text(subtitle,
+              style:const TextStyle(fontSize:10,color:kMute))],
+        ])),
+        if(store!=null)CircleAvatar(radius:17,backgroundColor:kBlueDark,
+            child:Text(store!.accountInitials,style:const TextStyle(color:kWhite,fontSize:10,fontWeight:FontWeight.w700))),
+      ]));
 }
 class FinanceHero extends StatelessWidget {
   const FinanceHero({required this.label,required this.value,this.detail='',this.icon=Icons.account_balance_wallet_rounded,super.key});
   final String label,value,detail;final IconData icon;
   @override Widget build(BuildContext context)=>Container(width:double.infinity,
-    padding:const EdgeInsets.all(18),
-    decoration:BoxDecoration(borderRadius:BorderRadius.circular(15),
-      gradient:const LinearGradient(colors:[kBlueDark,kInk,kBlueLight],begin:Alignment.topLeft,end:Alignment.bottomRight),
-      boxShadow:[BoxShadow(color:kInk.withOpacity(.14),blurRadius:20,offset:const Offset(0,8))]),
-    child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Text(label,style:const TextStyle(fontSize:10,color:Colors.white70)),
-      const SizedBox(height:9),FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
-        child:Text(value,style:const TextStyle(fontSize:25,color:kWhite,fontWeight:FontWeight.w800))),
-      if(detail.isNotEmpty)...[const SizedBox(height:8),Text(detail,
-        style:const TextStyle(fontSize:10,color:Colors.white70))],
-    ])),const SizedBox(width:10),Container(padding:const EdgeInsets.all(11),
-        decoration:BoxDecoration(color:Colors.white.withOpacity(.13),borderRadius:BorderRadius.circular(12)),
-        child:Icon(icon,color:Colors.white,size:31))]));
+      padding:const EdgeInsets.all(18),
+      decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),
+          gradient:const LinearGradient(colors:[kBlueDark,kInk,kBlueLight],begin:Alignment.topLeft,end:Alignment.bottomRight),
+          boxShadow:[BoxShadow(color:kInk.withValues(alpha:.16),blurRadius:22,offset:const Offset(0,9))]),
+      child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(label,style:const TextStyle(fontSize:10,color:Colors.white70)),
+        const SizedBox(height:9),FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
+            child:Text(value,style:const TextStyle(fontSize:25,color:kWhite,fontWeight:FontWeight.w800))),
+        if(detail.isNotEmpty)...[const SizedBox(height:8),Text(detail,
+            style:const TextStyle(fontSize:10,color:Colors.white70))],
+      ])),const SizedBox(width:10),Container(padding:const EdgeInsets.all(11),
+          decoration:BoxDecoration(color:Colors.white.withOpacity(.13),borderRadius:BorderRadius.circular(12)),
+          child:Icon(icon,color:Colors.white,size:31))]));
 }
 class CategoryGlyph extends StatelessWidget {
   const CategoryGlyph(this.category,{this.size=36,super.key});
@@ -86,9 +158,10 @@ class CategoryGlyph extends StatelessWidget {
     else if(c.contains('donasi')){color=kNegative;bg=kPinkSoft;icon=Icons.volunteer_activism_outlined;}
     else if(c.contains('pemasukan')){color=kPositive;bg=kMint;icon=Icons.savings_outlined;}
     else if(c.contains('transfer')||c.contains('pindah')){color=kInk;bg=kBlueTint;icon=Icons.swap_horiz;}
-    return Container(height:size,width:size,
-      decoration:BoxDecoration(color:bg,borderRadius:BorderRadius.circular(11)),
-      child:Icon(icon,color:color,size:size*.52));
+    final path=categoryAsset(category);
+    return Container(height:size,width:size,padding:EdgeInsets.all(path==null?0:4),
+        decoration:BoxDecoration(color:bg,borderRadius:BorderRadius.circular(11)),
+        child:path==null?Icon(icon,color:color,size:size*.52):Image.asset(path,fit:BoxFit.contain));
   }
 }
 
@@ -137,7 +210,8 @@ class ActionRow extends StatelessWidget {
   final IconData icon;final String title,subtitle;final VoidCallback onTap;
   @override Widget build(BuildContext context)=>InkWell(onTap:onTap,child:SakuinCard(
     color:kWhite,border:true,child:Row(children:[
-    Icon(icon,color:kInk,size:21),const SizedBox(width:10),
+    Container(width:38,height:38,decoration:BoxDecoration(color:kBlueTint,
+        borderRadius:BorderRadius.circular(11)),child:Icon(icon,color:kInk,size:21)),const SizedBox(width:10),
     Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text(title,style:const TextStyle(fontWeight:FontWeight.w700,fontSize:12)),
       Text(tr(subtitle),style:const TextStyle(fontSize:10,color:kMute)),
@@ -151,16 +225,28 @@ class EntryRow extends StatelessWidget {
   @override Widget build(BuildContext context){
     final income=entry.kind=='income',transfer=entry.kind=='transfer';
     return InkWell(onTap:(){
-      if(entry.kind=='income'||entry.kind=='expense') {
+      if(store.isViewer){
+        showDialog<void>(context:context,builder:(dialog)=>AlertDialog(
+          title:const Text('Rincian Transaksi'),
+          content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(entry.title,style:const TextStyle(fontWeight:FontWeight.w700)),
+            const SizedBox(height:10),Text('Nominal: ${money(entry.amount)}'),
+            Text('Kategori: ${entry.category}'),
+            Text('Tanggal: ${dateText(entry.time)}'),
+            Text('Rekening: ${store.accountName(entry.accountId)}'),
+            const SizedBox(height:10),const CaptionText('Mode Viewer: transaksi hanya dapat dilihat.'),
+          ]),actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:const Text('Tutup'))],
+        ));
+      } else if(entry.kind=='income'||entry.kind=='expense') {
         openPage(context,TransactionFormPage(store:store,editing:entry));
       } else notice(context,'Rincian pindah saldo dan hutang/piutang dapat dilihat di rekening terkait.');
     },child:Padding(padding:const EdgeInsets.symmetric(vertical:9),child:Row(children:[
       CategoryGlyph(income?'Pemasukan':transfer?'Pindah Saldo':entry.category,size:37),
       const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(entry.title,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800,color:kText),
-          maxLines:1,overflow:TextOverflow.ellipsis),
+            maxLines:1,overflow:TextOverflow.ellipsis),
         const SizedBox(height:3),Text('${entry.category} · ${dateText(entry.time)}',
-          style:const TextStyle(fontSize:9,color:kMute),maxLines:1,overflow:TextOverflow.ellipsis),
+            style:const TextStyle(fontSize:9,color:kMute),maxLines:1,overflow:TextOverflow.ellipsis),
       ])),if(entry.hasReceipt) IconButton(
         tooltip:'Lihat struk',icon:const Icon(Icons.receipt_long_outlined,color:kInk,size:19),
         onPressed:() async {
@@ -175,8 +261,8 @@ class EntryRow extends StatelessWidget {
           } catch(e) {if(context.mounted)notice(context,'Tidak dapat membuka struk: $e');}
         },
       ),const SizedBox(width:7),Text('${income?'+':transfer?'':'-'}${money(entry.amount)}',
-        style:TextStyle(fontSize:10,fontWeight:FontWeight.w800,
-          color:income?kPositive:transfer?kInk:kText)),
+          style:TextStyle(fontSize:10,fontWeight:FontWeight.w800,
+              color:income?kPositive:transfer?kInk:kNegative)),
     ])));
   }
 }
@@ -202,7 +288,10 @@ class AccountPicker extends StatelessWidget {
       isExpanded:true,icon:const Icon(Icons.keyboard_arrow_down,size:17),
       style:const TextStyle(fontSize:12,color:kInk),
       decoration:const InputDecoration(contentPadding:EdgeInsets.symmetric(horizontal:9,vertical:11)),
-      items:store.accounts.map((a)=>DropdownMenuItem(value:a.id,child:Text(a.name,overflow:TextOverflow.ellipsis))).toList(),
+      items:store.accounts.map((a)=>DropdownMenuItem(value:a.id,child:Row(children:[
+        AccountBrandIcon(a.name,size:28),const SizedBox(width:8),
+        Expanded(child:Text(a.name,overflow:TextOverflow.ellipsis)),
+      ]))).toList(),
       onChanged:(v){if(v!=null)onChange(v);});
 }
 

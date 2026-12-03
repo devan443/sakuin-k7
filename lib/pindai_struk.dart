@@ -1,10 +1,5 @@
 part of 'main.dart';
 
-// ================================
-// Bagian: pages/scan/scan_page.dart
-// ================================
-/// Smart Scan: image_picker -> OCR on-device (Android/iOS) -> koreksi manual
-/// -> simpan transaksi -> upload Cloudinary via PHP -> metadata MariaDB.
 class ScanPage extends StatefulWidget {
   const ScanPage({required this.store, super.key});
   final SakuinStore store;
@@ -88,9 +83,10 @@ class _ScanPageState extends State<ScanPage> {
   }
 
   String formatInputAmount(int value) => value.toString().replaceAllMapped(
-        RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => '.');
+      RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => '.');
 
   Future<void> confirm() async {
+    if(!widget.store.canEdit){notice(context,'Viewer tidak dapat menyimpan hasil Smart Scan.');return;}
     final value = amountOf(amount.text);
     if (busy) return;
     if (value <= 0 || accountId.isEmpty || bytes == null) {
@@ -162,7 +158,9 @@ class _ScanPageState extends State<ScanPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => !widget.store.canEdit
+      ? const ReadOnlyPage(title:'Smart Scan tidak tersedia untuk Viewer')
+      : Scaffold(
     body: SafeArea(
       child: Column(children: [
         const ScreenHeader(title: 'Smart Scan', subtitle: 'Pindai dan simpan foto struk', back: true),

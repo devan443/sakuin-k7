@@ -1,8 +1,5 @@
 part of 'main.dart';
 
-// ================================
-// Bagian: data/sakuin_store.dart
-// ================================
 class SakuinStore extends ChangeNotifier {
   final SharedPreferencesAsync prefs=SharedPreferencesAsync();
   final SakuinApi api = SakuinApi();
@@ -16,10 +13,13 @@ class SakuinStore extends ChangeNotifier {
   final List<Map<String,dynamic>> pendingInvites=[];
   final List<Map<String,dynamic>> members=[];
   final List<Map<String,dynamic>> invites=[];
-  // Token disimpan hanya dalam memori, tidak di SharedPreferences/browser storage.
+
   String? sessionToken;
   int? activeWorkspaceId;
-  String workspaceRole='owner';
+  String workspaceRole='viewer';
+  bool get canEdit => signedIn && (workspaceRole=='owner' || workspaceRole=='editor');
+  bool get canManageMembers => signedIn && workspaceRole=='owner';
+  bool get isViewer => signedIn && !canEdit;
   String get roleLabel => workspaceRole=='editor'?'Editor':
   workspaceRole=='viewer'?'Viewer':'Owner';
   final List<PocketAccount> accounts=[];
@@ -56,14 +56,13 @@ class SakuinStore extends ChangeNotifier {
       } else {
         _seedDesignReferences();
       }
-    } catch (_) { // Jangan menimpa data yang mungkin rusak; tampilkan kosong saja.
+    } catch (_) {
       accounts.clear(); entries.clear(); debts.clear(); budgets.clear();
     }
     loading=false;notifyListeners();
   }
 
   void _seedDesignReferences() {
-    // Data contoh bawaan dari tampilan rancangan, dapat diubah pengguna.
     accounts.addAll([
       PocketAccount(id:'bca',name:'BCA',opening:850000),
       PocketAccount(id:'bri',name:'BRI',opening:1000000),
@@ -100,8 +99,6 @@ class SakuinStore extends ChangeNotifier {
   }
 
   Future<void> save() async {
-    // Catatan: yang disimpan di sini masih data keuangan lokal, bukan sesi server.
-    // Hash kata sandi dari versi lama tidak lagi ditulis ulang.
     final data={'displayName':displayName,'userEmail':userEmail,
       'workspaceName':workspaceName,
       'accounts':accounts.map((a)=>a.toJson()).toList(),
@@ -112,7 +109,6 @@ class SakuinStore extends ChangeNotifier {
   }
   void changed() {
     notifyListeners();
-    // Data MariaDB tidak boleh diam-diam ditulis ulang ke cache keuangan lama.
     if (!remoteFinance) save();
   }
   String get accountInitials=>initials(displayName.isEmpty?'SAKUIN':displayName);
@@ -177,7 +173,7 @@ class SakuinStore extends ChangeNotifier {
     workspaceRole='${ws['role']}';workspaceName='${ws['name']}';
     try { await refreshFinance(); }
     catch(_) {activeWorkspaceId=previousId;workspaceRole=previousRole;
-      workspaceName=previousName;rethrow;}
+    workspaceName=previousName;rethrow;}
     notifyListeners();
   }
   Future<void> createWorkspace(String name) async {
@@ -190,11 +186,13 @@ class SakuinStore extends ChangeNotifier {
     if(created!=null) await switchWorkspace(created);
   }
   Future<Map<String,dynamic>> inviteMember(String email,String role) async {
+    if(!canManageMembers) throw const SakuinApiException('Hanya Owner yang bisa mengundang anggota.');
     final response = await financeRequest('invite',{'email':email.trim().toLowerCase(),'role':role});
     await refreshFinance();
     return response;
   }
   Future<void> changeMemberRole(int id,String role) async {
+    if(!canManageMembers) throw const SakuinApiException('Hanya Owner yang bisa mengubah role anggota.');
     await financeRequest('update_member',{'user_id':id,'role':role});
     await refreshFinance();
   }
@@ -243,7 +241,6 @@ class SakuinStore extends ChangeNotifier {
     displayName='${remoteUser['name']??''}';
     userEmail='${remoteUser['email']??''}';
     try {
-      // Harus berhasil dahulu sebelum menampilkan beranda. Jangan tampilkan saldo contoh.
       await refreshFinance();
     } catch (_) {
       sessionToken=null;
@@ -270,7 +267,6 @@ class SakuinStore extends ChangeNotifier {
   }
 
   Future<void> refreshFinance() async {
-    // Satu sumber kebenaran: saldo dan transaksi dihitung dari database server.
     final json=await financeRequest('dashboard');
     final rawAccounts=json['accounts'];
     final rawTransactions=json['transactions'];
@@ -318,7 +314,6 @@ class SakuinStore extends ChangeNotifier {
     }
     freshEntries.sort((a,b)=>b.time.compareTo(a.time));
 
-    // Hutang/piutang dan batas anggaran juga dibaca agar contoh lokal tidak bercampur.
     final freshDebts=<PocketDebt>[];
     final rawDebts=json['debts'];
     if(rawDebts is List) {
@@ -361,6 +356,7 @@ class SakuinStore extends ChangeNotifier {
     workspaces.clear();pendingInvites.clear();members.clear();invites.clear();
     signedIn=false;
     remoteFinance=false;
+    workspaceRole='viewer';
     accounts.clear(); entries.clear(); debts.clear(); budgets.clear(); _categoryIds.clear();
     notifyListeners();
   }
@@ -391,7 +387,7 @@ class SakuinStore extends ChangeNotifier {
   int debtSum(bool isDebt)=>debts.where((d)=>d.isDebt==isDebt).fold(0,(s,d)=>s+d.remaining);
 
   void _ensureEditor() {
-    if(workspaceRole=='viewer') throw const SakuinApiException('Akun Viewer hanya dapat melihat data.');
+    if(!canEdit) throw const SakuinApiException('Akun Viewer hanya dapat melihat data.');
   }
   Future<bool> addEntry(PocketEntry e,{String? editingId}) async {
     if(e.amount<=0)return false;
@@ -412,8 +408,6 @@ class SakuinStore extends ChangeNotifier {
     await refreshFinance();
     return true;
   }
-  /// Simpan transaksi dulu, baru upload foto. Jika Cloudinary gagal, jangan
-  /// mengulang transaksi: gunakan retryReceiptUpload(transactionId) saja.
   Future<ScanSaveResult> saveScannedEntry(PocketEntry entry, Uint8List image, String ocrText) async {
     _ensureEditor();
     final categoryId=_categoryId('expense',entry.category);
@@ -438,6 +432,7 @@ class SakuinStore extends ChangeNotifier {
   }
 
   Future<void> retryReceiptUpload(int transactionId, Uint8List image, String ocrText) async {
+    _ensureEditor();
     if(image.lengthInBytes>4*1024*1024)throw const SakuinApiException('Foto maksimal 4 MB. Pilih atau kompres foto lain.');
     final token=sessionToken;
     final ws=activeWorkspaceId;
@@ -512,4 +507,3 @@ class SakuinStore extends ChangeNotifier {
   }
 
 }
-

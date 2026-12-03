@@ -14,7 +14,7 @@ Future<ReceiptOcrResult> recognizeReceipt(XFile photo) async {
     final result = await recognizer.processImage(InputImage.fromFilePath(photo.path));
     final text = result.text;
     final lines = text.split(RegExp(r'\r?\n')).where((e) => e.trim().isNotEmpty).toList();
-    // Heuristik saja, total akhir tetap wajib dikonfirmasi pengguna.
+
     int? parseMoney(String raw) {
       final matches = RegExp(r'(?:Rp\s*)?\d[\d., ]*').allMatches(raw);
       final numbers = <int>[];
