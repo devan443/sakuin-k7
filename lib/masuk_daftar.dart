@@ -1,8 +1,5 @@
 part of 'main.dart';
 
-// ================================
-// Bagian: pages/auth/welcome_page.dart
-// ================================
 class WelcomePage extends StatelessWidget {
   const WelcomePage({required this.onBegin,super.key});final VoidCallback onBegin;
   @override Widget build(BuildContext context)=>Scaffold(body:SafeArea(
@@ -12,17 +9,14 @@ class WelcomePage extends StatelessWidget {
         Positioned(bottom:-100,left:-145,child:Container(width:310,height:310,decoration:
         const BoxDecoration(color:Color(0xFFE0ECFC),shape:BoxShape.circle))),
         Padding(padding:const EdgeInsets.fromLTRB(24,24,24,30),child:Column(children:[
-          const Spacer(flex:5),const WalletMark(size:98),const SizedBox(height:21),
-          const Text('SAKUIN',style:TextStyle(fontSize:29,color:kBlueDark,fontWeight:FontWeight.w900)),
+          const Spacer(flex:5),Image.asset('assets/branding/sakuin_logo.png',width:220,height:220,fit:BoxFit.contain),const SizedBox(height:12),
           const SizedBox(height:8),const Text('Kelola Keuangan Jadi Lebih Mudah',
               textAlign:TextAlign.center,style:TextStyle(fontSize:12,color:kMute)),
           const Spacer(flex:5),PrimaryButton('Mulai Sekarang  ›',onTap:onBegin),
         ]))])));
 }
 
-// ================================
-// Bagian: pages/auth/auth_page.dart
-// ================================
+
 class AuthPage extends StatefulWidget {const AuthPage({required this.store,super.key});final SakuinStore store;
 @override State<AuthPage> createState()=>_AuthPageState();}
 class _AuthPageState extends State<AuthPage> {
@@ -66,7 +60,7 @@ class _AuthPageState extends State<AuthPage> {
           constraints:BoxConstraints(minHeight:c.maxHeight),child:Center(child:ConstrainedBox(
           constraints:const BoxConstraints(maxWidth:460),child:Padding(
           padding:const EdgeInsets.fromLTRB(24,35,24,20),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        const WalletMark(size:48),const SizedBox(height:16),
+        const SakuinBrand(),const SizedBox(height:16),
         Text(registering?'Buat Akun Sakuin':'Selamat datang di Sakuin',
             style:const TextStyle(fontSize:23,fontWeight:FontWeight.w900,color:kBlueDark)),
         const SizedBox(height:5),Text(registering?'Daftar untuk mulai mengelola uangmu dengan lebih mudah.':
@@ -75,7 +69,7 @@ class _AuthPageState extends State<AuthPage> {
         const SizedBox(height:18),Center(child:Container(
             height:135,width:225,decoration:BoxDecoration(color:const Color(0xFFE4EFFD),borderRadius:BorderRadius.circular(90)),
             child:Stack(alignment:Alignment.center,children:[
-              const Icon(Icons.account_balance_wallet_rounded,size:72,color:kBlueDark),
+              Image.asset('assets/branding/sakuin_mark.png',width:118,height:108,fit:BoxFit.contain),
               Positioned(right:25,top:10,child:Text('💵',style:TextStyle(fontSize:40))),
               Positioned(left:16,bottom:19,child:Icon(Icons.circle,color:kInk,size:12)),
             ]))),

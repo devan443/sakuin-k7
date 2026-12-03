@@ -1,8 +1,6 @@
 part of 'main.dart';
 
-// ================================
-// Bagian: pages/workspace/workspace_page.dart
-// ================================
+
 class WorkspacePage extends StatefulWidget {
   const WorkspacePage({required this.store,super.key});
   final SakuinStore store;
@@ -11,6 +9,23 @@ class WorkspacePage extends StatefulWidget {
 class _WorkspacePageState extends State<WorkspacePage> {
   SakuinStore get store=>widget.store;
   bool busy=false;
+  String _roleText(Object? role){
+    switch('$role'.toLowerCase()){
+      case 'owner':return 'Owner';
+      case 'editor':return 'Editor';
+      case 'viewer':return 'Viewer';
+      default:return '$role';
+    }
+  }
+  String _inviteStatus(Object? status){
+    switch('$status'.toLowerCase()){
+      case 'pending':return 'Menunggu';
+      case 'accepted':return 'Diterima';
+      case 'rejected':return 'Ditolak';
+      case 'expired':return 'Kedaluwarsa';
+      default:return '$status';
+    }
+  }
   @override void initState() {super.initState(); _refresh();}
   Future<void> _refresh() async {
     try {await store.refreshWorkspaces();}
@@ -104,6 +119,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
   }
   Future<void> _updateRole(Map<String,dynamic> member,String role) async {
     if(busy)return;
+    if(!store.canManageMembers){notice(context,'Hanya Owner yang dapat mengelola anggota.');return;}
     setState(()=>busy=true);
     try {
       await store.changeMemberRole(integerOf(member['id']),role);
@@ -148,7 +164,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
                 color:kInk,size:19),const SizedBox(width:8),
             Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text('${ws['name']}',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700)),
-              Text('${ws['role']}',style:const TextStyle(fontSize:10,color:kMute)),
+              Text(_roleText(ws['role']),style:const TextStyle(fontSize:10,color:kMute)),
             ])),if(integerOf(ws['id'])!=store.activeWorkspaceId)const Icon(Icons.chevron_right,size:18),
           ]))))),
       if(store.pendingInvites.isNotEmpty)...[
@@ -156,7 +172,7 @@ class _WorkspacePageState extends State<WorkspacePage> {
         const SizedBox(height:8),
         ...store.pendingInvites.map((inv)=>SakuinCard(color:kWhite,border:true,child:Column(
             crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('${inv['workspace_name']} · ${inv['role']}',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700)),
+          Text('${inv['workspace_name']} · ${_roleText(inv['role'])}',style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700)),
           Row(children:[TextButton(onPressed:busy?null:()=>_answer(inv,true),child:const Text('Terima')),
             TextButton(onPressed:busy?null:()=>_answer(inv,false),child:const Text('Tolak'))]),
         ]))),
@@ -181,17 +197,17 @@ class _WorkspacePageState extends State<WorkspacePage> {
                     PopupMenuItem(value:'viewer',child:Text('Viewer')),
                     PopupMenuItem(value:'remove',child:Text('Hapus anggota')),
                   ],child:Row(mainAxisSize:MainAxisSize.min,children:[
-                    Text('${member['role']}',style:const TextStyle(fontSize:11,color:kInk)),
+                    Text(_roleText(member['role']),style:const TextStyle(fontSize:11,color:kInk)),
                     const Icon(Icons.keyboard_arrow_down,size:17,color:kInk),
                   ]))
-            else Text('${member['role']}',style:const TextStyle(fontSize:11,color:kMute)),
+            else Text(_roleText(member['role']),style:const TextStyle(fontSize:11,color:kMute)),
           ])))),
       const SizedBox(height:10),
       if(store.workspaceRole=='owner')PrimaryButton('+ Undang Anggota',onTap:busy?null:()=>_invite(context)),
       if(store.invites.isNotEmpty)...[
         const SizedBox(height:15),const Text('Riwayat undangan',style:TextStyle(fontSize:13,fontWeight:FontWeight.w800)),
         ...store.invites.map((inv)=>Padding(padding:const EdgeInsets.only(top:6),
-            child:Text('${inv['email']} · ${inv['role']} · ${inv['status']}',
+            child:Text('${inv['email']} · ${_roleText(inv['role'])} · ${_inviteStatus(inv['status'])}',
                 style:const TextStyle(fontSize:11,color:kMute)))),
       ],
       const SizedBox(height:15),
