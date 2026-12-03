@@ -1,5 +1,10 @@
 part of 'main.dart';
 
+// ================================
+// Bagian: pages/scan/scan_page.dart
+// ================================
+/// Smart Scan: image_picker -> OCR on-device (Android/iOS) -> koreksi manual
+/// -> simpan transaksi -> upload Cloudinary via PHP -> metadata MariaDB.
 class ScanPage extends StatefulWidget {
   const ScanPage({required this.store, super.key});
   final SakuinStore store;
@@ -83,7 +88,7 @@ class _ScanPageState extends State<ScanPage> {
   }
 
   String formatInputAmount(int value) => value.toString().replaceAllMapped(
-      RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => '.');
+        RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => '.');
 
   Future<void> confirm() async {
     if(!widget.store.canEdit){notice(context,'Viewer tidak dapat menyimpan hasil Smart Scan.');return;}
@@ -159,8 +164,8 @@ class _ScanPageState extends State<ScanPage> {
 
   @override
   Widget build(BuildContext context) => !widget.store.canEdit
-      ? const ReadOnlyPage(title:'Smart Scan tidak tersedia untuk Viewer')
-      : Scaffold(
+    ? const ReadOnlyPage(title:'Smart Scan tidak tersedia untuk Viewer')
+    : Scaffold(
     body: SafeArea(
       child: Column(children: [
         const ScreenHeader(title: 'Smart Scan', subtitle: 'Pindai dan simpan foto struk', back: true),
@@ -171,14 +176,14 @@ class _ScanPageState extends State<ScanPage> {
               Expanded(child: Column(children: [
                 Container(height: 3, margin: const EdgeInsets.only(right: 4), color: i <= stage ? kInk : kLine),
                 const SizedBox(height: 7),
-                Text(['Foto', 'OCR', 'Periksa', 'Simpan'][i],
+                LText(['Foto', 'OCR', 'Periksa', 'Simpan'][i],
                     style: TextStyle(fontSize: 10, color: i <= stage ? kInk : kMute)),
               ])),
           ]),
         ),
         Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [
           if (stage == 0) ...[
-            const Text('Pindai struk belanjamu', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            const LText('Pindai struk belanjamu', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             const SizedBox(height: 7),
             const CaptionText('Pastikan seluruh struk terlihat jelas dan tidak buram.'),
             const SizedBox(height: 16),
@@ -195,16 +200,16 @@ class _ScanPageState extends State<ScanPage> {
           ] else if (stage == 1) ...[
             const Center(child: CircularProgressIndicator()),
             const SizedBox(height: 15),
-            Center(child: Text(ocrStatus)),
+            Center(child: LText(ocrStatus)),
           ] else if (stage == 2) ...[
-            const Text('Periksa Hasil Pemindaian', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            const LText('Periksa Hasil Pemindaian', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
-            SakuinCard(color: kBlueTint, child: Text(ocrStatus, style: const TextStyle(fontSize: 11))),
+            SakuinCard(color: kBlueTint, child: LText(ocrStatus, style: const TextStyle(fontSize: 11))),
             const SizedBox(height: 10),
             if (bytes != null)
               ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.memory(bytes!, height: 190, fit: BoxFit.contain)),
             const SizedBox(height: 8),
-            TextButton.icon(onPressed: reset, icon: const Icon(Icons.refresh), label: const Text('Ganti foto')),
+            TextButton.icon(onPressed: reset, icon: const Icon(Icons.refresh), label: const LText('Ganti foto')),
             const SizedBox(height: 8),
             FlatField(label: 'Total pembayaran', controller: amount, numeric: true, hint: 'Contoh: 75.000'),
             const SizedBox(height: 9),
@@ -218,7 +223,7 @@ class _ScanPageState extends State<ScanPage> {
                 if (selected != null) setState(() => category = selected);
               },
               child: SakuinCard(color: kWhite, border: true, child: Row(children: [
-                Expanded(child: Text(category)), const Icon(Icons.chevron_right, size: 18),
+                Expanded(child: LText(category)), const Icon(Icons.chevron_right, size: 18),
               ])),
             ),
             const SizedBox(height: 10),
@@ -229,7 +234,7 @@ class _ScanPageState extends State<ScanPage> {
             if (ocrText.isNotEmpty) ...[
               const SizedBox(height: 10),
               ExpansionTile(
-                title: const Text('Lihat teks OCR mentah', style: TextStyle(fontSize: 11)),
+                title: const LText('Lihat teks OCR mentah', style: TextStyle(fontSize: 11)),
                 children: [SelectableText(ocrText, style: const TextStyle(fontSize: 11))],
               ),
             ],
@@ -241,7 +246,7 @@ class _ScanPageState extends State<ScanPage> {
             const SizedBox(height: 30),
             const Center(child: Icon(Icons.check_circle_outline, size: 64, color: kPositive)),
             const SizedBox(height: 20),
-            const Center(child: Text('Transaksi dan struk tersimpan', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+            const Center(child: LText('Transaksi dan struk tersimpan', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
             const SizedBox(height: 12),
             const Center(child: CaptionText('Transaksi di MariaDB, foto struk di Cloudinary.')),
             const SizedBox(height: 20),
@@ -252,11 +257,11 @@ class _ScanPageState extends State<ScanPage> {
             const SizedBox(height: 24),
             const Center(child: Icon(Icons.cloud_off_outlined, size: 60, color: kOrange)),
             const SizedBox(height: 15),
-            const Text('Transaksi tersimpan, foto belum tersimpan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            const LText('Transaksi tersimpan, foto belum tersimpan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             const CaptionText('Jangan simpan transaksi lagi. Cukup ulangi unggah foto untuk transaksi yang sama.'),
             const SizedBox(height: 8),
-            Text(uploadError ?? 'Upload Cloudinary gagal', style: const TextStyle(fontSize: 11, color: kNegative)),
+            LText(uploadError ?? 'Upload Cloudinary gagal', style: const TextStyle(fontSize: 11, color: kNegative)),
             const SizedBox(height: 16),
             PrimaryButton(busy ? 'Mengunggah...' : 'Coba unggah foto lagi', onTap: busy ? null : retryUpload),
             const SizedBox(height: 10),

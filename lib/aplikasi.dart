@@ -1,5 +1,8 @@
 part of 'main.dart';
 
+// ================================
+// Bagian: app/sakuin_app.dart
+// ================================
 class SakuinApp extends StatefulWidget {const SakuinApp({super.key});@override State<SakuinApp> createState()=>_SakuinAppState();}
 class _SakuinAppState extends State<SakuinApp> {
   final store=SakuinStore();
@@ -40,6 +43,12 @@ class _SakuinAppState extends State<SakuinApp> {
   ));
 }
 
+// ---- Komponen visual mengikuti halaman PNG 393 x 852 ----
+// KOMPONEN UI FINAL. Semua tombol tetap memakai onTap dari kode sebelumnya.
+
+// ================================
+// Bagian: core/app_colors.dart
+// ================================
 const kInk = Color(0xFF1165CB);              // biru brand
 const kText = Color(0xFF193452);             // navy
 const kMute = Color(0xFF7C8FA9);             // secondary label
@@ -61,43 +70,19 @@ const kYellowSoft = Color(0xFFFFF3D9);
 const kBlueDark = Color(0xFF0D377E);
 const kBlueLight = Color(0xFF087DDD);
 
+// Pengaturan format hanya mengubah tampilan, nominal API tetap angka integer.
+
+// ================================
+// Bagian: core/app_preferences.dart
+// ================================
+/// Preferensi lokal, tidak memengaruhi nominal atau data MariaDB.
 class AppLanguage {
   static String code='id';
 }
 
-const Map<String,String> englishUiLabels = <String,String>{
-  'Transaksi':'Transactions','Rekening':'Accounts','Rekap':'Reports',
-  'Hutang Piutang':'Debts & Receivables','Pengaturan':'Settings',
-  'Tambah Transaksi':'Add Transaction','Riwayat Transaksi':'Transaction History',
-  'Lihat semua':'View all','Pemasukan':'Income','Pengeluaran':'Expense',
-  'Selamat datang di Sakuin':'Welcome to Sakuin',
-  'Informasi Akun':'Account Information','Ubah Kata Sandi':'Change Password',
-  'Kelola Workspace':'Manage Workspaces','Undang Anggota':'Invite Members',
-  'Akun & Kolaborasi':'Account & Collaboration',
-  'Preferensi Aplikasi':'App Preferences','Tema & Tampilan':'Theme & Appearance',
-  'Bahasa Indonesia':'Language','Format Rupiah (IDR)':'Rupiah Format (IDR)',
-  'Pengaturan Notifikasi':'Notification Settings','Manajemen Data':'Data Management',
-  'Keluar':'Sign Out','Selesai':'Done','Batal':'Cancel','Simpan':'Save',
-  'Smart Scan':'Smart Scan','Pindai dan simpan foto struk':'Scan and save receipts',
-  'Harian':'Daily','Bulanan':'Monthly','Total saldo tercatat':'Recorded Balance',
-  'Pindai struk belanjamu':'Scan your receipt','Ambil foto struk':'Take Receipt Photo',
-  'Pilih dari galeri':'Choose From Gallery','Periksa Hasil Pemindaian':'Review Scan Result',
-  'Total pembayaran':'Total Payment','Nama toko / merchant':'Store / Merchant',
-  'Kategori':'Category','Deskripsi (opsional)':'Description (optional)',
-  'Simpan Transaksi & Foto Struk':'Save Transaction & Receipt',
-  'Foto Struk':'Receipt Image','Tutup':'Close','Ganti foto':'Change Photo',
-  'Workspace & Kolaborasi':'Workspace & Collaboration',
-  'Simpan Transaksi':'Save Transaction',
-  'Masuk':'Sign In','Daftar sekarang':'Register now',
-  'Lupa kata sandi?':'Forgot password?',
-  'Tampilan':'Appearance','Bahasa aplikasi':'App language',
-  'Kelola data':'Manage data','Coba lagi':'Try Again',
-  'Pindah Saldo':'Transfer Balance','Smart Budget':'Smart Budget',
-  'Spending Insight':'Spending Insight','Smart Duplicate':'Smart Duplicate',
-};
-
-String tr(String source) => AppLanguage.code=='en' ? (englishUiLabels[source]??source) : source;
-
+// ================================
+// Bagian: core/money_and_formatters.dart
+// ================================
 String activeMoneyFormat='prefix'; // prefix / spaced / suffix
 String money(int amount) {
   final raw = amount.abs().toString().replaceAllMapped(
@@ -110,9 +95,12 @@ String money(int amount) {
 }
 int amountOf(String value) => int.tryParse(value.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
 
+// Tampilan saja: 1000 -> 1.000. Nilai yang dikirim ke PHP tetap integer 1000.
 String rupiahDigits(int amount) => amount.toString().replaceAllMapped(
     RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
 
+/// Memformat pemisah ribuan ketika mengetik, sambil menjaga posisi kursor.
+/// Dipakai pada nominal transaksi, saldo awal, transfer, dan isian rupiah lain.
 class RupiahInputFormatter extends TextInputFormatter {
   const RupiahInputFormatter();
   static final RegExp _nonDigits = RegExp(r'[^0-9]');
@@ -128,6 +116,7 @@ class RupiahInputFormatter extends TextInputFormatter {
     final formatted = digits.replaceAllMapped(
         RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
 
+    // Hitung digit sebelum kursor, supaya mengedit di tengah angka tetap nyaman.
     final oldCursor = newValue.selection.baseOffset;
     final safeCursor = oldCursor < 0
         ? newValue.text.length
@@ -159,17 +148,21 @@ class RupiahInputFormatter extends TextInputFormatter {
 
 int integerOf(Object? raw) => raw is num ? raw.toInt() : int.tryParse('$raw') ?? 0;
 String sqlDate(DateTime date) => '${date.year.toString().padLeft(4,'0')}-${date.month.toString().padLeft(2,'0')}-${date.day.toString().padLeft(2,'0')}';
-
+// Format sementara untuk menjaga Catatan di kolom description VARCHAR(240).
 const entryNoteSeparator='\n[Catatan SAKUIN]\n';
 String encodeDescription(PocketEntry entry) => entry.note.trim().isEmpty
     ? entry.title : '${entry.title}$entryNoteSeparator${entry.note.trim()}';
 
 String dateText(DateTime d) {
-  const month = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  final month = AppLanguage.code=='en'
+      ? ['January','February','March','April','May','June','July','August','September','October','November','December']
+      : ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   return '${d.day} ${month[d.month - 1]} ${d.year}';
 }
 String monthText(DateTime d) {
-  const month = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  final month = AppLanguage.code=='en'
+      ? ['January','February','March','April','May','June','July','August','September','October','November','December']
+      : ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   return '${month[d.month - 1]} ${d.year}';
 }
 String makeId() => '${DateTime.now().microsecondsSinceEpoch}${Random().nextInt(10000)}';
@@ -179,6 +172,9 @@ String initials(String name) {
   return (words.first[0] + (words.length > 1 ? words.last[0] : '')).toUpperCase();
 }
 
+// ================================
+// Bagian: models/pocket_models.dart
+// ================================
 class PocketAccount {
   PocketAccount({required this.id, required this.name, required this.opening, this.serverBalance});
   String id;
@@ -189,6 +185,8 @@ class PocketAccount {
   factory PocketAccount.fromJson(Map<String,dynamic> j) => PocketAccount(id:j['id'] as String, name:j['name'] as String, opening:(j['opening'] as num).toInt());
 }
 
+// kind: income / expense / transfer / adjustment.  Adjustment dipakai
+// untuk arus kas hutang-piutang, bukan dihitung sebagai pemasukan/pengeluaran.
 class PocketEntry {
   PocketEntry({required this.id, required this.title, required this.category,
     required this.accountId, required this.amount, required this.kind,
@@ -231,18 +229,21 @@ class ScanSaveResult {
   final String? uploadError;
 }
 
+// ================================
+// Bagian: pages/shell/sakuin_shell.dart
+// ================================
 class SakuinShell extends StatefulWidget {const SakuinShell({required this.store,super.key});final SakuinStore store;
 @override State<SakuinShell> createState()=>_SakuinShellState();}
 class _SakuinShellState extends State<SakuinShell> {
   int index=0;
   @override Widget build(BuildContext context)=>AnimatedBuilder(animation:widget.store,builder:(context,_)=>Scaffold(
     body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:480),
-        child:SafeArea(child:IndexedStack(index:index,children:[
-          TransactionsPage(store:widget.store),AccountsPage(store:widget.store),
-          RecapPage(store:widget.store),DebtPage(store:widget.store),SettingsPage(store:widget.store),
-        ])))),
+      child:SafeArea(child:IndexedStack(index:index,children:[
+        TransactionsPage(store:widget.store),AccountsPage(store:widget.store),
+        RecapPage(store:widget.store),DebtPage(store:widget.store),SettingsPage(store:widget.store),
+      ])))),
     bottomNavigationBar:SafeArea(top:false,child:Center(heightFactor:1,child:ConstrainedBox(
-        constraints:const BoxConstraints(maxWidth:480),child:Container(
+      constraints:const BoxConstraints(maxWidth:480),child:Container(
         padding:const EdgeInsets.fromLTRB(4,8,4,8),
         decoration:const BoxDecoration(color:kWhite,border:Border(top:BorderSide(color:kLine))),
         child:Row(children:[
@@ -254,11 +255,15 @@ class _SakuinShellState extends State<SakuinShell> {
         ]))))),
   ));
   Widget _tab(String label,IconData icon,int idx)=>Expanded(child:InkWell(
-      onTap:()=>setState(()=>index=idx),child:Column(mainAxisSize:MainAxisSize.min,children:[
-    Container(height:29,width:40,decoration:BoxDecoration(color:index==idx?kBlueTint:Colors.transparent,
+    onTap:()=>setState(()=>index=idx),child:Column(mainAxisSize:MainAxisSize.min,children:[
+      Container(height:29,width:40,decoration:BoxDecoration(color:index==idx?kBlueTint:Colors.transparent,
         borderRadius:BorderRadius.circular(14)),
         child:Icon(icon,color:index==idx?kInk:kMute,size:19)),
-    const SizedBox(height:2),Text(tr(label),style:TextStyle(fontSize:9,color:index==idx?kInk:kMute,
-        fontWeight:index==idx?FontWeight.w800:FontWeight.w400),maxLines:1),
-  ])));
+      const SizedBox(height:2),SizedBox(height:23,child:Center(child:LText(
+        AppLanguage.code=='en' && idx==3 ? 'Debts' : label,
+        textAlign:TextAlign.center,
+        style:TextStyle(fontSize:9,color:index==idx?kInk:kMute,
+        fontWeight:index==idx?FontWeight.w800:FontWeight.w400),maxLines:2,overflow:TextOverflow.ellipsis))),
+    ])));
 }
+

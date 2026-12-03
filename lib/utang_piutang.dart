@@ -1,5 +1,8 @@
 part of 'main.dart';
 
+// ================================
+// Bagian: pages/debts/debt_page.dart
+// ================================
 class DebtPage extends StatefulWidget {const DebtPage({required this.store,super.key});final SakuinStore store;
 @override State<DebtPage> createState()=>_DebtPageState();}
 class _DebtPageState extends State<DebtPage> {
@@ -9,27 +12,27 @@ class _DebtPageState extends State<DebtPage> {
     return ListView(padding:const EdgeInsets.fromLTRB(16,4,16,28),children:[
       ScreenHeader(title:'Hutang & Piutang',subtitle:'Catatan pinjaman dan pembayaran',horizontalPadding:0),
       SegmentedTabs(options:const ['Hutang','Piutang'],selected:isDebt?0:1,
-          onSelect:(n)=>setState(()=>isDebt=n==0)),
+        onSelect:(n)=>setState(()=>isDebt=n==0)),
       const SizedBox(height:13),FinanceHero(label:'Total ${isDebt?'hutang':'piutang'} belum dibayar',
-          value:money(s.debtSum(isDebt)),
-          detail:'${active.where((d)=>d.remaining>0).length} catatan aktif',icon:Icons.people_outline),
-      const SizedBox(height:18),Text('Daftar ${isDebt?'Hutang':'Piutang'}',
-          style:const TextStyle(fontSize:14,fontWeight:FontWeight.w800,color:kText)),
+        value:money(s.debtSum(isDebt)),
+        detail:'${active.where((d)=>d.remaining>0).length} catatan aktif',icon:Icons.people_outline),
+      const SizedBox(height:18),LText('Daftar ${isDebt?'Hutang':'Piutang'}',
+        style:const TextStyle(fontSize:14,fontWeight:FontWeight.w800,color:kText)),
       const SizedBox(height:9),
       if(active.isEmpty)const SakuinCard(child:CaptionText('Belum ada catatan pada kategori ini.')),
       for(final d in active)Padding(padding:const EdgeInsets.only(bottom:9),
-          child:InkWell(onTap:d.remaining==0||!s.canEdit?null:()=>_pay(context,d),child:SakuinCard(child:Row(children:[
-            CircleAvatar(radius:19,backgroundColor:kBlueTint,
-                child:Text(initials(d.name),style:const TextStyle(color:kInk,fontWeight:FontWeight.w800,fontSize:11))),
-            const SizedBox(width:11),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text(d.name,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:kText)),
-              const SizedBox(height:3),Text(d.remaining==0?'Lunas':'Sisa ${money(d.remaining)} dari ${money(d.total)}',
-                  style:TextStyle(fontSize:9,color:d.remaining==0?kPositive:kMute)),
-            ])),Text(money(d.remaining),style:const TextStyle(color:kBlueDark,fontSize:10,fontWeight:FontWeight.w800)),
-            const Icon(Icons.chevron_right,color:kMute,size:17),
-          ])))),const SizedBox(height:9),
+        child:InkWell(onTap:d.remaining==0||!s.canEdit?null:()=>_pay(context,d),child:SakuinCard(child:Row(children:[
+          CircleAvatar(radius:19,backgroundColor:kBlueTint,
+            child:LText(initials(d.name),style:const TextStyle(color:kInk,fontWeight:FontWeight.w800,fontSize:11))),
+          const SizedBox(width:11),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(d.name,maxLines:2,overflow:TextOverflow.ellipsis,style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:kText)),
+            const SizedBox(height:3),LText(d.remaining==0?'Lunas':'Sisa ${money(d.remaining)} dari ${money(d.total)}',
+              style:TextStyle(fontSize:9,color:d.remaining==0?kPositive:kMute)),
+          ])),LText(money(d.remaining),style:const TextStyle(color:kBlueDark,fontSize:10,fontWeight:FontWeight.w800)),
+          const Icon(Icons.chevron_right,color:kMute,size:17),
+        ])))),const SizedBox(height:9),
       if(s.canEdit)PrimaryButton('+ Tambah ${isDebt?'Hutang':'Piutang'}',
-          onTap:()=>openPage(context,DebtFormPage(store:s,isDebt:isDebt)))
+        onTap:()=>openPage(context,DebtFormPage(store:s,isDebt:isDebt)))
       else const ReadOnlyBanner(),
       const SizedBox(height:12),const CaptionText('Ketuk catatan untuk mencatat pembayaran atau pelunasan.'),
     ]);
@@ -39,21 +42,23 @@ class _DebtPageState extends State<DebtPage> {
     final input=TextEditingController(),selected=ValueNotifier<String>(debt.accountId);
     bool paying=false;
     try {
-      await showDialog<void>(context:context,builder:(d)=>StatefulBuilder(
-          builder:(d,update)=>AlertDialog(
-            shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15)),
-            title:const Text('Perbarui Pembayaran',style:TextStyle(fontSize:17,fontWeight:FontWeight.w800)),
-            content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text('${debt.name} · ${debt.isDebt?'Hutang':'Piutang'}',style:const TextStyle(fontSize:12,color:kMute)),
-              const SizedBox(height:12),SakuinCard(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                CaptionText('Nominal awal ${money(debt.total)}'),
-                Text('Sisa ${debt.isDebt?'hutang':'piutang'} ${money(debt.remaining)}',
-                    style:const TextStyle(fontWeight:FontWeight.w800,fontSize:12)),
-              ])),const SizedBox(height:12),FlatField(label:'Nominal pembayaran',controller:input,numeric:true,hint:'Rp250.000'),
-              const SizedBox(height:10),const FieldLabel('Rekening'),
-              ValueListenableBuilder<String>(valueListenable:selected,builder:(c,val,_)=>AccountPicker(
-                  store:widget.store,value:val,onChange:(v)=>selected.value=v)),
-            ]),actions:[TextButton(onPressed:paying?null:()=>Navigator.pop(d),child:const Text('Batal')),
+      await showDialog<void>(context:context,builder:(d)=>ManagedDialogControllers(
+        controllers:[input,selected], child:StatefulBuilder(
+        builder:(d,update)=>AlertDialog(
+          scrollable:true, insetPadding:const EdgeInsets.symmetric(horizontal:16,vertical:16),
+          shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15)),
+          title:const LText('Perbarui Pembayaran',maxLines:2,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:17,fontWeight:FontWeight.w800)),
+          content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+            LText('${debt.name} · ${tr(debt.isDebt?'Hutang':'Piutang')}',style:const TextStyle(fontSize:12,color:kMute)),
+            const SizedBox(height:12),SakuinCard(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              CaptionText('Nominal awal ${money(debt.total)}'),
+              LText('Sisa ${debt.isDebt?'hutang':'piutang'} ${money(debt.remaining)}',
+                style:const TextStyle(fontWeight:FontWeight.w800,fontSize:12)),
+            ])),const SizedBox(height:12),FlatField(label:'Nominal pembayaran',controller:input,numeric:true,hint:'Rp250.000'),
+            const SizedBox(height:10),const FieldLabel('Rekening'),
+            ValueListenableBuilder<String>(valueListenable:selected,builder:(c,val,_)=>AccountPicker(
+              store:widget.store,value:val,onChange:(v)=>selected.value=v)),
+          ]),actions:[TextButton(onPressed:paying?null:()=>Navigator.pop(d),child:const LText('Batal')),
             TextButton(onPressed:paying?null:() async {
               if(!widget.store.canEdit){notice(d,'Viewer tidak dapat mengubah pembayaran.');return;}
               final nominal=amountOf(input.text),rekening=selected.value;
@@ -74,14 +79,17 @@ class _DebtPageState extends State<DebtPage> {
                 Navigator.pop(d);
               } catch(e) {if(d.mounted)notice(d,'Gagal mencatat pembayaran: $e');}
               finally {if(d.mounted)update(()=>paying=false);}
-            },child:Text(paying?'Menyimpan...':'Simpan Pembayaran'))],
-          )));
+            },child:LText(paying?'Menyimpan...':'Simpan Pembayaran'))],
+      ))));
     } finally {
-      input.dispose();selected.dispose();
+      // Controllers are disposed after dialog's exit animation by ManagedDialogControllers.
     }
   }
 }
 
+// ================================
+// Bagian: pages/debts/debt_form_page.dart
+// ================================
 class DebtFormPage extends StatefulWidget {const DebtFormPage({required this.store,required this.isDebt,super.key});
 final SakuinStore store;final bool isDebt;
 @override State<DebtFormPage> createState()=>_DebtFormPageState();}
@@ -90,7 +98,7 @@ class _DebtFormPageState extends State<DebtFormPage>{
   late String account;
   bool saving=false;
   @override void initState(){super.initState();account=widget.store.accounts.isEmpty?'':widget.store.accounts.first.id;
-  amount.addListener(_updateRemaining);
+    amount.addListener(_updateRemaining);
   }
   void _updateRemaining(){if(mounted)setState((){});}
   @override void dispose(){amount.removeListener(_updateRemaining);amount.dispose();name.dispose();paid.dispose();note.dispose();super.dispose();}
@@ -117,8 +125,8 @@ class _DebtFormPageState extends State<DebtFormPage>{
     finally {if(mounted)setState(()=>saving=false);}
   }
   @override Widget build(BuildContext context)=>!widget.store.canEdit
-      ? const ReadOnlyPage(title:'Hutang/Piutang hanya-baca')
-      : Scaffold(body:SafeArea(child:Column(children:[
+    ? const ReadOnlyPage(title:'Hutang/Piutang hanya-baca')
+    : Scaffold(body:SafeArea(child:Column(children:[
     ScreenHeader(title:'Tambah ${widget.isDebt?'Hutang':'Piutang'}',back:true),
     Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,10,16,20),children:[
       SegmentedDisplay(options:const ['Hutang','Piutang'],active:widget.isDebt?0:1),const SizedBox(height:12),
@@ -134,9 +142,9 @@ class _DebtFormPageState extends State<DebtFormPage>{
           hint:'Nama pihak terkait'),const SizedBox(height:10),
       SakuinCard(color:kWhite,border:true,child:Row(children:[Expanded(child:Column(
           crossAxisAlignment:CrossAxisAlignment.start,children:[const FieldLabel('Tanggal transaksi'),
-        Text(dateText(DateTime.now()),style:const TextStyle(fontSize:12))])),
+        LText(dateText(DateTime.now()),style:const TextStyle(fontSize:12))])),
         Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const FieldLabel('Jatuh tempo'),Text(dateText(DateTime.now().add(const Duration(days:30))),
+          const FieldLabel('Jatuh tempo'),LText(dateText(DateTime.now().add(const Duration(days:30))),
               style:const TextStyle(fontSize:12))]))])),const SizedBox(height:10),
       const FieldLabel('Rekening sumber / penerima'),AccountPicker(store:widget.store,value:account,
           onChange:(v)=>setState(()=>account=v)),const SizedBox(height:10),
@@ -146,12 +154,12 @@ class _DebtFormPageState extends State<DebtFormPage>{
       const SizedBox(height:10),
       FlatField(label:'Catatan',controller:note,hint:'Catatan pinjaman'),const SizedBox(height:12),
       SakuinCard(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text('Sisa ${widget.isDebt?'hutang':'piutang'}: ${money(amountOf(amount.text))}',
+        LText('Sisa ${widget.isDebt?'hutang':'piutang'}: ${money(amountOf(amount.text))}',
             style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700)),
         const CaptionText('Status awal: Belum dibayar'),
       ])),const SizedBox(height:12),
       PrimaryButton(saving?'Menyimpan...':'Simpan ${widget.isDebt?'Hutang':'Piutang'}',
-          onTap:saving?null:save),
+        onTap:saving?null:save),
     ])),
   ])));
 }
