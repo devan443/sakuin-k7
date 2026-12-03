@@ -1,10 +1,6 @@
 part of 'main.dart';
 
-// ================================
-// Bagian: pages/scan/scan_page.dart
-// ================================
-/// Smart Scan: image_picker -> OCR on-device (Android/iOS) -> koreksi manual
-/// -> simpan transaksi -> upload Cloudinary via PHP -> metadata MariaDB.
+
 class ScanPage extends StatefulWidget {
   const ScanPage({required this.store, super.key});
   final SakuinStore store;

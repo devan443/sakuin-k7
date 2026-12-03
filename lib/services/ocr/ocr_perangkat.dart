@@ -14,14 +14,14 @@ Future<ReceiptOcrResult> recognizeReceipt(XFile photo) async {
     final result = await recognizer.processImage(InputImage.fromFilePath(photo.path));
     final text = result.text;
     final lines = text.split(RegExp(r'\r?\n')).where((e) => e.trim().isNotEmpty).toList();
-    // Heuristik saja, total akhir tetap wajib dikonfirmasi pengguna.
+
     int? parseMoney(String raw) {
       final matches = RegExp(r'(?:Rp\s*)?\d[\d., ]*').allMatches(raw);
       final numbers = <int>[];
       for (final match in matches) {
         var value = match.group(0)!.replaceAll(RegExp(r'rp|\s', caseSensitive:false), '');
         if (value.isEmpty) continue;
-        // Pecahan sen: misalnya 12.500,00 atau 12,500.00.
+
         if (RegExp(r'[.,]\d{2}$').hasMatch(value) &&
             (value.contains('.') || value.contains(','))) {
           value = value.substring(0, value.length - 3);

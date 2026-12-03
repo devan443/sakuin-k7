@@ -1,11 +1,9 @@
 part of 'main.dart';
 
-// Warna kategori digunakan bersama oleh diagram donat dan daftar keterangannya.
+
 const _warnaKategoriRekap = [kInk, kOrange, kPurple, kTeal, kNegative];
 
-// ================================
-// Bagian: pages/recap/donut_painter.dart
-// ================================
+
 class DonutPainter extends CustomPainter {
   DonutPainter(this.values);final List<int> values;
   @override void paint(Canvas canvas,Size size){
@@ -27,9 +25,7 @@ class DonutPainter extends CustomPainter {
   @override bool shouldRepaint(covariant DonutPainter old)=>old.values.toString()!=values.toString();
 }
 
-// ================================
-// Bagian: pages/recap/recap_page.dart
-// ================================
+
 class RecapPage extends StatefulWidget {
   const RecapPage({required this.store,super.key});final SakuinStore store;
   @override State<RecapPage> createState()=>_RecapPageState();
@@ -63,7 +59,7 @@ class _RecapPageState extends State<RecapPage> {
       cats[category]=(cats[category]??0)+e.amount;
     }
     final ranked=cats.entries.toList()..sort((a,b)=>b.value.compareTo(a.value));
-    // Gabungkan kategori di luar empat terbesar agar diagram dan legenda konsisten.
+
     final kategoriDitampilkan=<MapEntry<String,int>>[
       ...ranked.take(4),
       if(ranked.length>4)MapEntry('Lainnya',
@@ -157,9 +153,7 @@ class _RecapPageState extends State<RecapPage> {
       decoration:BoxDecoration(color:color,borderRadius:const BorderRadius.vertical(top:Radius.circular(4))));
 }
 
-// ================================
-// Bagian: pages/budget/budget_page.dart
-// ================================
+
 class BudgetPage extends StatefulWidget {
   const BudgetPage({required this.store,super.key});final SakuinStore store;
   @override State<BudgetPage> createState()=>_BudgetPageState();
@@ -249,9 +243,7 @@ class _BudgetPageState extends State<BudgetPage>{
   ])));
 }
 
-// ================================
-// Bagian: pages/insight/insight_page.dart
-// ================================
+
 class InsightPage extends StatelessWidget {const InsightPage({required this.store,super.key});final SakuinStore store;
 @override Widget build(BuildContext context){
   final now=DateTime.now(),income=store.incomeFor(now),expense=store.expenseFor(now),diff=income-expense;

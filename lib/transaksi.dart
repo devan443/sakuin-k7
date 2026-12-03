@@ -1,8 +1,6 @@
 part of 'main.dart';
 
-// ================================
-// Bagian: pages/transactions/transactions_page.dart
-// ================================
+
 class TransactionsPage extends StatefulWidget {
   const TransactionsPage({required this.store,super.key});final SakuinStore store;
   @override State<TransactionsPage> createState()=>_TransactionsPageState();
@@ -78,9 +76,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   ]);
 }
 
-// ================================
-// Bagian: pages/transactions/transaction_form_page.dart
-// ================================
+
 class TransactionFormPage extends StatefulWidget {
   const TransactionFormPage({required this.store,this.editing,super.key});
   final SakuinStore store;final PocketEntry? editing;
@@ -125,8 +121,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
         } catch(e) {if(mounted)notice(context,'Gagal menyimpan transfer: $e');}
         return;
       }
-      // Validasi cepat untuk membantu pengguna. Backend PHP tetap memeriksa
-      // setiap mutasi, termasuk edit/hapus, agar saldo tidak bisa menjadi minus.
+
       final original=widget.editing;
       final restored=original!=null && original.accountId==accountId
           ? (original.kind=='expense'?original.amount:-original.amount) : 0;
@@ -213,9 +208,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
   }
 }
 
-// ================================
-// Bagian: pages/transactions/category_page.dart
-// ================================
+
 class CategoryPage extends StatefulWidget {
   const CategoryPage({required this.selected,super.key});final String selected;
   @override State<CategoryPage> createState()=>_CategoryPageState();
@@ -246,9 +239,7 @@ class _CategoryPageState extends State<CategoryPage> {
   }
 }
 
-// ================================
-// Bagian: pages/transactions/all_entries_page.dart
-// ================================
+
 class AllEntriesPage extends StatelessWidget {const AllEntriesPage({required this.store,super.key});final SakuinStore store;
 @override Widget build(BuildContext context)=>Scaffold(body:SafeArea(child:Column(children:[
   const ScreenHeader(title:'Semua Transaksi',back:true),

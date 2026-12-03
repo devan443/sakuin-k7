@@ -1,8 +1,6 @@
 part of 'main.dart';
 
-// ================================
-// Bagian: pages/accounts/accounts_page.dart
-// ================================
+
 class AccountsPage extends StatefulWidget {
   const AccountsPage({required this.store,super.key});final SakuinStore store;
   @override State<AccountsPage> createState()=>_AccountsPageState();

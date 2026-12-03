@@ -1,8 +1,6 @@
 part of 'main.dart';
 
-// ================================
-// Bagian: pages/debts/debt_page.dart
-// ================================
+
 class DebtPage extends StatefulWidget {const DebtPage({required this.store,super.key});final SakuinStore store;
 @override State<DebtPage> createState()=>_DebtPageState();}
 class _DebtPageState extends State<DebtPage> {
@@ -63,9 +61,7 @@ class _DebtPageState extends State<DebtPage> {
   }
 }
 
-// ================================
-// Bagian: pages/debts/debt_form_page.dart
-// ================================
+
 class DebtFormPage extends StatefulWidget {const DebtFormPage({required this.store,required this.isDebt,super.key});
 final SakuinStore store;final bool isDebt;
 @override State<DebtFormPage> createState()=>_DebtFormPageState();}
