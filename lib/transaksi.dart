@@ -1,8 +1,5 @@
 part of 'main.dart';
 
-// ================================
-// Bagian: pages/transactions/transactions_page.dart
-// ================================
 class TransactionsPage extends StatefulWidget {
   const TransactionsPage({required this.store,super.key});final SakuinStore store;
   @override State<TransactionsPage> createState()=>_TransactionsPageState();
@@ -12,11 +9,12 @@ class _TransactionsPageState extends State<TransactionsPage> {
   @override Widget build(BuildContext context) {
     final store=widget.store,now=DateTime.now();
     final sorted=store.entries.where((e)=>e.time.year==now.year && e.time.month==now.month &&
-      (period==1 || e.time.day==now.day)).toList()..sort((a,b)=>b.time.compareTo(a.time));
+        (period==1 || e.time.day==now.day)).toList()..sort((a,b)=>b.time.compareTo(a.time));
     final income=sorted.where((e)=>e.kind=='income').fold<int>(0,(sum,e)=>sum+e.amount);
     final expense=sorted.where((e)=>e.kind=='expense').fold<int>(0,(sum,e)=>sum+e.amount);
     return Stack(children:[
       ListView(padding:const EdgeInsets.fromLTRB(16,15,16,88),children:[
+        const SakuinBrand(compact:true),const SizedBox(height:12),
         Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Text('WORKSPACE AKTIF',style:TextStyle(fontSize:9,color:kMute,letterSpacing:.8)),
           InkWell(onTap:()=>openPage(context,WorkspacePage(store:store)),child:Row(children:[
@@ -24,52 +22,53 @@ class _TransactionsPageState extends State<TransactionsPage> {
             const Icon(Icons.keyboard_arrow_down,color:kBlueDark,size:19),
           ])),
         ])),IconButton(onPressed:()=>notice(context,store.budgetAlerts?
-          'Pengingat anggaran dalam aplikasi aktif.':'Pengingat anggaran nonaktif.'),
-          icon:const Icon(Icons.notifications_active_outlined,color:kInk,size:21)),
-        CircleAvatar(radius:17,backgroundColor:kBlueDark,
-          child:Text(store.accountInitials,style:const TextStyle(color:kWhite,fontSize:10,fontWeight:FontWeight.w800))),
+        'Pengingat anggaran dalam aplikasi aktif.':'Pengingat anggaran nonaktif.'),
+            icon:const Icon(Icons.notifications_active_outlined,color:kInk,size:21)),
+          CircleAvatar(radius:17,backgroundColor:kBlueDark,
+              child:Text(store.accountInitials,style:const TextStyle(color:kWhite,fontSize:10,fontWeight:FontWeight.w800))),
         ]),const SizedBox(height:16),
         Container(padding:const EdgeInsets.fromLTRB(17,17,16,18),
-          decoration:BoxDecoration(borderRadius:BorderRadius.circular(14),
-            gradient:const LinearGradient(colors:[kBlueDark,kInk,kBlueLight],begin:Alignment.topLeft,end:Alignment.bottomRight),
-            boxShadow:[BoxShadow(color:kInk.withOpacity(.15),blurRadius:16,offset:const Offset(0,6))]),
-          child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            const Row(children:[Expanded(child:Text('Total saldo tercatat',style:TextStyle(color:Colors.white70,fontSize:10))),
-              Icon(Icons.visibility_outlined,color:Colors.white70,size:17)]),
-            const SizedBox(height:5),Row(children:[Expanded(child:FittedBox(alignment:Alignment.centerLeft,
-              fit:BoxFit.scaleDown,child:Text(money(store.totalBalance),style:const TextStyle(
-                color:kWhite,fontSize:27,fontWeight:FontWeight.w900)))),
-              const Text('🪙',style:TextStyle(fontSize:35))]),
-            const SizedBox(height:19),Row(children:[
-              Expanded(child:_darkSummary('＋ Pemasukan',money(income))),
-              Expanded(child:_darkSummary('－ Pengeluaran',money(expense))),
-            ]),
-          ])),const SizedBox(height:13),
-        ActionRow(icon:Icons.document_scanner_outlined,title:'Smart Scan',subtitle:'Pilih struk, catat transaksi',
-          onTap:()=>openPage(context,ScanPage(store:store))),
+            decoration:BoxDecoration(borderRadius:BorderRadius.circular(14),
+                gradient:const LinearGradient(colors:[kBlueDark,kInk,kBlueLight],begin:Alignment.topLeft,end:Alignment.bottomRight),
+                boxShadow:[BoxShadow(color:kInk.withOpacity(.15),blurRadius:16,offset:const Offset(0,6))]),
+            child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              const Row(children:[Expanded(child:Text('Total saldo tercatat',style:TextStyle(color:Colors.white70,fontSize:10))),
+                Icon(Icons.visibility_outlined,color:Colors.white70,size:17)]),
+              const SizedBox(height:5),Row(children:[Expanded(child:FittedBox(alignment:Alignment.centerLeft,
+                  fit:BoxFit.scaleDown,child:Text(money(store.totalBalance),style:const TextStyle(
+                      color:kWhite,fontSize:27,fontWeight:FontWeight.w900)))),
+                const Text('🪙',style:TextStyle(fontSize:35))]),
+              const SizedBox(height:19),Row(children:[
+                Expanded(child:_darkSummary('＋ Pemasukan',money(income))),
+                Expanded(child:_darkSummary('－ Pengeluaran',money(expense))),
+              ]),
+            ])),const SizedBox(height:13),
+        if(store.canEdit)ActionRow(icon:Icons.document_scanner_outlined,title:'Smart Scan',subtitle:'Pilih struk, catat transaksi',
+            onTap:()=>openPage(context,ScanPage(store:store))),
+        if(store.isViewer)const ReadOnlyBanner(),
         const SizedBox(height:9),if(store.budgetAlerts)
           InkWell(onTap:()=>openPage(context,BudgetPage(store:store)),child:SakuinCard(color:kYellowSoft,padding:12,
-          child:Row(children:[const Icon(Icons.warning_amber_rounded,color:kOrange,size:21),
-            const SizedBox(width:9),const Expanded(child:Text('Pengeluaran perlu diperhatikan',
-              style:TextStyle(fontSize:11,fontWeight:FontWeight.w700,color:kText))),
-            const Icon(Icons.chevron_right,color:kText,size:18)]))),
+              child:Row(children:[const Icon(Icons.warning_amber_rounded,color:kOrange,size:21),
+                const SizedBox(width:9),const Expanded(child:Text('Pengeluaran perlu diperhatikan',
+                    style:TextStyle(fontSize:11,fontWeight:FontWeight.w700,color:kText))),
+                const Icon(Icons.chevron_right,color:kText,size:18)]))),
         const SizedBox(height:17),Row(children:[
           const Expanded(child:Text('Riwayat Transaksi',style:TextStyle(fontSize:14,color:kBlueDark,fontWeight:FontWeight.w800))),
           TextButton(onPressed:()=>openPage(context,AllEntriesPage(store:store)),
-            child:const Text('Lihat semua',style:TextStyle(fontSize:10,color:kInk,fontWeight:FontWeight.w700))),
+              child:const Text('Lihat semua',style:TextStyle(fontSize:10,color:kInk,fontWeight:FontWeight.w700))),
         ]),PeriodStrip(selected:period,onSelect:(v)=>setState(()=>period=v)),
         const SizedBox(height:9),
         SakuinCard(padding:4,child:Column(children:[
           if(sorted.isEmpty)const Padding(padding:EdgeInsets.all(20),child:CaptionText('Belum ada transaksi pada periode ini.')),
           ...sorted.take(8).map((e)=>Padding(padding:const EdgeInsets.symmetric(horizontal:9),
-            child:EntryRow(store:store,entry:e))),
+              child:EntryRow(store:store,entry:e))),
         ])),
       ]),
-      Positioned(bottom:18,right:20,child:FloatingActionButton(
-        heroTag:'sakuin-add',backgroundColor:kInk,foregroundColor:kWhite,
-        shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14)),
-        onPressed:()=>openPage(context,TransactionFormPage(store:store)),
-        child:const Icon(Icons.add,size:27))),
+      if(store.canEdit) Positioned(bottom:18,right:20,child:FloatingActionButton(
+          heroTag:'sakuin-add',backgroundColor:kInk,foregroundColor:kWhite,
+          shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14)),
+          onPressed:()=>openPage(context,TransactionFormPage(store:store)),
+          child:const Icon(Icons.add,size:27))),
     ]);
   }
   Widget _darkSummary(String title,String value)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -78,9 +77,6 @@ class _TransactionsPageState extends State<TransactionsPage> {
   ]);
 }
 
-// ================================
-// Bagian: pages/transactions/transaction_form_page.dart
-// ================================
 class TransactionFormPage extends StatefulWidget {
   const TransactionFormPage({required this.store,this.editing,super.key});
   final SakuinStore store;final PocketEntry? editing;
@@ -101,15 +97,18 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
   @override void dispose(){value.dispose();description.dispose();note.dispose();super.dispose();}
   Future<void> pickDate()async{
     final d=await showDatePicker(context:context,firstDate:DateTime(2020),lastDate:DateTime(2100),initialDate:date);
+    if(!mounted)return;
     if(d!=null)setState(()=>date=d);
   }
   Future<void> chooseCategory()async {
     final c=await Navigator.of(context).push<String>(MaterialPageRoute(builder:(_)=>CategoryPage(selected:category)));
+    if(!mounted)return;
     if(c!=null)setState(()=>category=c);
   }
   Future<void> saveEntry()async{
+    if(!widget.store.canEdit) {notice(context,'Role Viewer hanya boleh melihat data.');return;}
     if(submitting)return;
-    submitting=true;
+    setState(()=>submitting=true);
     try {
       final amount=amountOf(value.text);
       if(accountId.isEmpty || amount<=0){notice(context,'Isi nominal dan pilih rekening.');return;}
@@ -118,6 +117,12 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
           notice(context,'Untuk pindah saldo, buat transaksi baru agar transaksi lama tidak tertinggal.');return;
         }
         if(destinationId==accountId){notice(context,'Pilih rekening tujuan yang berbeda.');return;}
+        if(!widget.store.accounts.any((a)=>a.id==destinationId)){
+          notice(context,'Pilih rekening tujuan yang valid.');return;
+        }
+        if(widget.store.balance(accountId)<amount){
+          notice(context,'Saldo rekening sumber tidak cukup untuk pindah saldo.');return;
+        }
         try {
           final ok=await widget.store.transfer(accountId,destinationId,amount,0);
           if(!ok){if(mounted)notice(context,'Saldo tidak cukup atau rekening belum sesuai.');return;}
@@ -125,8 +130,6 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
         } catch(e) {if(mounted)notice(context,'Gagal menyimpan transfer: $e');}
         return;
       }
-      // Validasi cepat untuk membantu pengguna. Backend PHP tetap memeriksa
-      // setiap mutasi, termasuk edit/hapus, agar saldo tidak bisa menjadi minus.
       final original=widget.editing;
       final restored=original!=null && original.accountId==accountId
           ? (original.kind=='expense'?original.amount:-original.amount) : 0;
@@ -139,6 +142,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
           category:kind=='income'?'Pemasukan':(category=='Pemasukan'?'Makanan & Minuman':category),accountId:accountId,amount:amount,kind:kind,time:date,note:note.text.trim());
       final duplicated=widget.store.entries.any((e)=>e.id!=item.id &&
           e.amount==item.amount && e.kind==item.kind &&
+          e.accountId==item.accountId && e.category==item.category &&
           e.title.toLowerCase()==item.title.toLowerCase() &&
           e.time.year==item.time.year && e.time.month==item.time.month && e.time.day==item.time.day);
       if(duplicated){
@@ -162,23 +166,28 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
         await widget.store.addEntry(item,editingId:widget.editing?.id);
         if(mounted)Navigator.pop(context);
       } catch(e) {if(mounted)notice(context,'Gagal menyimpan transaksi: $e');}
-    } finally {submitting=false;}
+    } finally {if(mounted)setState(()=>submitting=false);}
   }
   Future<void> delete()async {
-    if(widget.editing==null)return;
+    if(!widget.store.canEdit || widget.editing==null || submitting)return;
     final yes=await showDialog<bool>(context:context,builder:(d)=>AlertDialog(
         title:const Text('Hapus transaksi?'),content:const Text('Perubahan saldo akan dihitung ulang.'),actions:[
       TextButton(onPressed:()=>Navigator.pop(d,false),child:const Text('Batal')),
       TextButton(onPressed:()=>Navigator.pop(d,true),child:const Text('Hapus'))]));
-    if(yes==true){
-      try {
-        await widget.store.deleteEntry(widget.editing!.id);
-        if(mounted)Navigator.pop(context);
-      } catch(e) {if(mounted)notice(context,'Gagal menghapus transaksi: $e');}
+    if(!mounted || yes!=true)return;
+    setState(()=>submitting=true);
+    try {
+      await widget.store.deleteEntry(widget.editing!.id);
+      if(mounted)Navigator.pop(context);
+    } catch(e) {
+      if(mounted)notice(context,'Gagal menghapus transaksi: $e');
+    } finally {
+      if(mounted)setState(()=>submitting=false);
     }
   }
   @override Widget build(BuildContext context){
     final s=widget.store;
+    if(!s.canEdit) return const ReadOnlyPage(title:'Transaksi hanya-baca');
     return Scaffold(body:SafeArea(child:Column(children:[
       ScreenHeader(title:widget.editing!=null?'Ubah Transaksi':'Tambah Transaksi',back:true),
       Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,8,16,22),children:[
@@ -206,16 +215,16 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
         if(kind=='transfer')...[const SizedBox(height:11),const FieldLabel('Ke rekening'),
           AccountPicker(store:s,value:destinationId,onChange:(id)=>setState(()=>destinationId=id))],
         if(kind!='transfer')...[const SizedBox(height:11),FlatField(label:'Catatan (opsional)',controller:note,hint:'Tambahkan catatan',lines:2)],
-        const SizedBox(height:18),PrimaryButton(widget.editing!=null?'Simpan Perubahan':'Simpan',onTap:saveEntry),
-        if(widget.editing!=null)...[const SizedBox(height:10),PrimaryButton('Hapus Transaksi',outline:true,onTap:delete)],
+        const SizedBox(height:18),PrimaryButton(submitting?'Menyimpan...':
+        (widget.editing!=null?'Simpan Perubahan':'Simpan'),
+            onTap:submitting?null:saveEntry),
+        if(widget.editing!=null)...[const SizedBox(height:10),PrimaryButton('Hapus Transaksi',
+            outline:true,onTap:submitting?null:delete)],
       ])),
     ])));
   }
 }
 
-// ================================
-// Bagian: pages/transactions/category_page.dart
-// ================================
 class CategoryPage extends StatefulWidget {
   const CategoryPage({required this.selected,super.key});final String selected;
   @override State<CategoryPage> createState()=>_CategoryPageState();
@@ -228,27 +237,24 @@ class _CategoryPageState extends State<CategoryPage> {
     return Scaffold(body:SafeArea(child:Column(children:[
       const ScreenHeader(title:'Kategori Pengeluaran',subtitle:'Pilih kategori transaksi',back:true),
       Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:TextField(
-        onChanged:(q)=>setState(()=>query=q),decoration:const InputDecoration(
+          onChanged:(q)=>setState(()=>query=q),decoration:const InputDecoration(
           prefixIcon:Icon(Icons.search,color:kMute,size:19),hintText:'Cari kategori...'))),
       const SizedBox(height:13),const Padding(padding:EdgeInsets.symmetric(horizontal:16),
-        child:Align(alignment:Alignment.centerLeft,child:Text('Cari kategori',style:TextStyle(fontSize:11,color:kMute)))),
+          child:Align(alignment:Alignment.centerLeft,child:Text('Cari kategori',style:TextStyle(fontSize:11,color:kMute)))),
       const SizedBox(height:8),Expanded(child:ListView(padding:const EdgeInsets.symmetric(horizontal:16),children:[
         SakuinCard(padding:3,child:Column(children:[for(final cat in items)
           InkWell(onTap:()=>Navigator.pop(context,cat),child:Padding(
-            padding:const EdgeInsets.symmetric(horizontal:12,vertical:11),child:Row(children:[
-              CategoryGlyph(cat,size:35),const SizedBox(width:11),
-              Expanded(child:Text(cat,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700,color:kText))),
-              Icon(cat==chosen?Icons.check_rounded:Icons.chevron_right_rounded,
+              padding:const EdgeInsets.symmetric(horizontal:12,vertical:11),child:Row(children:[
+            CategoryGlyph(cat,size:35),const SizedBox(width:11),
+            Expanded(child:Text(cat,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700,color:kText))),
+            Icon(cat==chosen?Icons.check_rounded:Icons.chevron_right_rounded,
                 color:cat==chosen?kPositive:kMute,size:19),
-            ])))])),
+          ])))])),
       ])),
     ])));
   }
 }
 
-// ================================
-// Bagian: pages/transactions/all_entries_page.dart
-// ================================
 class AllEntriesPage extends StatelessWidget {const AllEntriesPage({required this.store,super.key});final SakuinStore store;
 @override Widget build(BuildContext context)=>Scaffold(body:SafeArea(child:Column(children:[
   const ScreenHeader(title:'Semua Transaksi',back:true),
