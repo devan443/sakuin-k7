@@ -1,8 +1,6 @@
 part of 'main.dart';
 
-
 const _warnaKategoriRekap = [kInk, kOrange, kPurple, kTeal, kNegative];
-
 
 class DonutPainter extends CustomPainter {
   DonutPainter(this.values);final List<int> values;
@@ -24,7 +22,6 @@ class DonutPainter extends CustomPainter {
   }
   @override bool shouldRepaint(covariant DonutPainter old)=>old.values.toString()!=values.toString();
 }
-
 
 class RecapPage extends StatefulWidget {
   const RecapPage({required this.store,super.key});final SakuinStore store;
@@ -76,6 +73,11 @@ class _RecapPageState extends State<RecapPage> {
     return ListView(padding:const EdgeInsets.fromLTRB(16,4,16,28),children:[
       ScreenHeader(title:'Rekap Keuangan',subtitle:'Grafik & laporan transaksi',store:s,horizontalPadding:0),
       SegmentedTabs(options:const ['Hari','Bulan','Kustom'],selected:period,onSelect:selectPeriod),
+      if(period==2 && range!=null)...[
+        const SizedBox(height:8),
+        Text('Periode: ${dateText(range!.start)} – ${dateText(range!.end)}',
+            style:const TextStyle(fontSize:10,color:kMute)),
+      ],
       const SizedBox(height:14),Row(children:[
         Expanded(child:SakuinCard(color:kMint,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const Text('Pemasukan',style:TextStyle(color:kPositive,fontSize:10,fontWeight:FontWeight.w700)),
@@ -160,6 +162,7 @@ class BudgetPage extends StatefulWidget {
 }
 class _BudgetPageState extends State<BudgetPage>{
   Future<void> editLimit(String key)async {
+    if(!widget.store.canEdit){notice(context,'Viewer hanya dapat melihat anggaran.');return;}
     final controller=TextEditingController(text:rupiahDigits(widget.store.budgets[key]??0));
     await showDialog<void>(context:context,builder:(d)=>AlertDialog(title:Text('Ubah Anggaran $key'),
         content:FlatField(label:'Batas nominal',controller:controller,numeric:true),actions:[
@@ -171,6 +174,7 @@ class _BudgetPageState extends State<BudgetPage>{
           },child:const Text('Simpan'))]));
   }
   Future<void> _addBudget()async{
+    if(!widget.store.canEdit){notice(context,'Viewer tidak dapat menambah anggaran.');return;}
     var selected=SakuinStore.categories.first;
     final ctrl=TextEditingController();
     await showDialog<void>(context:context,builder:(d)=>StatefulBuilder(builder:(d,update)=>AlertDialog(
@@ -197,6 +201,7 @@ class _BudgetPageState extends State<BudgetPage>{
       return ListView(padding:const EdgeInsets.fromLTRB(16,4,16,26),children:[
         FinanceHero(label:'Saldo tersedia di semua rekening',value:money(s.totalBalance),
             detail:'${s.accounts.length} rekening aktif',icon:Icons.account_balance_wallet_outlined),
+        if(!s.canEdit)...[const SizedBox(height:10),const ReadOnlyBanner()],
         const SizedBox(height:12),SakuinCard(color:kYellowSoft,child:Row(children:[
           const Icon(Icons.warning_amber_rounded,color:kOrange,size:22),const SizedBox(width:10),
           Expanded(child:Text(limits<=0?'Tetapkan batas anggaran agar pengeluaran terpantau.':
@@ -206,11 +211,11 @@ class _BudgetPageState extends State<BudgetPage>{
         ])),const SizedBox(height:17),
         Row(children:[const Expanded(child:Text('Anggaran per Kategori',
             style:TextStyle(fontSize:14,fontWeight:FontWeight.w800,color:kText))),
-          TextButton(onPressed:_addBudget,child:const Text('Edit batas +',style:TextStyle(fontSize:10,color:kInk)))]),
+          if(widget.store.canEdit)TextButton(onPressed:_addBudget,child:const Text('Edit batas +',style:TextStyle(fontSize:10,color:kInk)))]),
         const SizedBox(height:6),
         if(s.budgets.isEmpty)const SakuinCard(child:CaptionText('Belum ada batas anggaran. Tambahkan batas untuk setiap kategori.')),
         for(final b in s.budgets.entries)Padding(padding:const EdgeInsets.only(bottom:9),
-            child:InkWell(onTap:()=>editLimit(b.key),child:SakuinCard(child:Column(
+            child:InkWell(onTap:widget.store.canEdit?()=>editLimit(b.key):null,child:SakuinCard(child:Column(
                 crossAxisAlignment:CrossAxisAlignment.start,children:[
               Row(children:[CategoryGlyph(b.key,size:30),const SizedBox(width:9),
                 Expanded(child:Text(b.key,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800,color:kText))),
