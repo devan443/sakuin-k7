@@ -1,13 +1,13 @@
 part of 'main.dart';
 
-// Aset visual berasal dari ikon.zip pengguna. Seluruh aset lokal, tanpa jaringan.
+
 class SakuinBrand extends StatelessWidget {
   const SakuinBrand({this.compact=false,super.key});
   final bool compact;
   @override Widget build(BuildContext context)=>Row(mainAxisSize:MainAxisSize.min,children:[
     Image.asset('assets/branding/sakuin_mark.png',width:compact?39:62,height:compact?39:62,fit:BoxFit.contain),
     const SizedBox(width:5),LText('SAKUIN',style:TextStyle(color:kBlueDark,
-      fontSize:compact?18:25,fontWeight:FontWeight.w900,letterSpacing:.3)),
+        fontSize:compact?18:25,fontWeight:FontWeight.w900,letterSpacing:.3)),
   ]);
 }
 class ReadOnlyBanner extends StatelessWidget {
@@ -15,7 +15,7 @@ class ReadOnlyBanner extends StatelessWidget {
   @override Widget build(BuildContext context)=>SakuinCard(color:kBlueTint,child:const Row(children:[
     Icon(Icons.visibility_outlined,color:kBlueDark,size:20),SizedBox(width:10),
     Expanded(child:LText('Mode Viewer • Hanya melihat data. Untuk mengubah transaksi, minta akses Editor kepada Owner.',
-      style:TextStyle(fontSize:11,color:kBlueDark,fontWeight:FontWeight.w600))),
+        style:TextStyle(fontSize:11,color:kBlueDark,fontWeight:FontWeight.w600))),
   ]));
 }
 class ReadOnlyPage extends StatelessWidget {
@@ -50,10 +50,10 @@ class AccountBrandIcon extends StatelessWidget {
     final path=accountBrandAsset(name);
     final bg=name.toLowerCase().contains('ovo')?const Color(0xFFF0EAFE):kBlueTint;
     return Container(width:size,height:size,padding:EdgeInsets.all(size*.13),
-      decoration:BoxDecoration(color:bg,borderRadius:BorderRadius.circular(size*.26)),
-      child:path!=null?Image.asset(path,fit:BoxFit.contain):Icon(
-        name.toLowerCase().contains('gopay')?Icons.account_balance_wallet_outlined:Icons.account_balance_outlined,
-        color:kInk,size:size*.56));
+        decoration:BoxDecoration(color:bg,borderRadius:BorderRadius.circular(size*.26)),
+        child:path!=null?Image.asset(path,fit:BoxFit.contain):Icon(
+            name.toLowerCase().contains('gopay')?Icons.account_balance_wallet_outlined:Icons.account_balance_outlined,
+            color:kInk,size:size*.56));
   }
 }
 String? categoryAsset(String name){
@@ -75,75 +75,71 @@ String? categoryAsset(String name){
   return null;
 }
 
-
-// ================================
-// Bagian: widgets/shared_widgets.dart
-// ================================
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton(this.text,{required this.onTap,this.outline=false,this.icon,super.key});
   final String text;final VoidCallback? onTap;final bool outline;final IconData? icon;
   @override Widget build(BuildContext context)=>SizedBox(width:double.infinity,height:48,
-    child:OutlinedButton(onPressed:onTap,
-      style:OutlinedButton.styleFrom(backgroundColor:outline?kWhite:kInk,
-        foregroundColor:outline?kInk:kWhite,disabledForegroundColor:kMute,
-        side:BorderSide(color:outline?kLine:kInk),
-        shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(13)),
-        padding:const EdgeInsets.symmetric(horizontal:12)),
-      child:Row(mainAxisAlignment:MainAxisAlignment.center,mainAxisSize:MainAxisSize.min,children:[
-        if(icon!=null)...[Icon(icon,size:16),const SizedBox(width:7)],
-        LText(tr(text),style:const TextStyle(fontWeight:FontWeight.w800,fontSize:12)),
-      ]),
-    ));
+      child:OutlinedButton(onPressed:onTap,
+        style:OutlinedButton.styleFrom(backgroundColor:outline?kWhite:kInk,
+            foregroundColor:outline?kInk:kWhite,disabledForegroundColor:kMute,
+            side:BorderSide(color:outline?kLine:kInk),
+            shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(13)),
+            padding:const EdgeInsets.symmetric(horizontal:12)),
+        child:Row(mainAxisAlignment:MainAxisAlignment.center,mainAxisSize:MainAxisSize.min,children:[
+          if(icon!=null)...[Icon(icon,size:16),const SizedBox(width:7)],
+          LText(tr(text),style:const TextStyle(fontWeight:FontWeight.w800,fontSize:12)),
+        ]),
+      ));
 }
 class SakuinCard extends StatelessWidget {
   const SakuinCard({required this.child,this.color=kWhite,this.padding=14,this.border=false,super.key});
   final Widget child;final Color color;final double padding;final bool border;
   @override Widget build(BuildContext context)=>Container(
-    padding:EdgeInsets.all(padding),
-    decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(17),
-      border:border?Border.all(color:kLine):null,
-      boxShadow:color==kWhite?[BoxShadow(color:kBlueDark.withValues(alpha:.07),blurRadius:20,offset:const Offset(0,7))]:null),
-    child:child);
+      padding:EdgeInsets.all(padding),
+      decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(17),
+          border:border?Border.all(color:kLine):null,
+          boxShadow:color==kWhite?[BoxShadow(color:kBlueDark.withValues(alpha:.07),blurRadius:20,offset:const Offset(0,7))]:null),
+      child:child);
 }
 class WalletMark extends StatelessWidget {
   const WalletMark({this.size=60,super.key});final double size;
   @override Widget build(BuildContext context)=>Image.asset(
-    'assets/branding/sakuin_mark.png',width:size,height:size,fit:BoxFit.contain);
+      'assets/branding/sakuin_mark.png',width:size,height:size,fit:BoxFit.contain);
 }
 class ScreenHeader extends StatelessWidget {
   const ScreenHeader({required this.title,this.subtitle='',this.back=false,this.store,this.horizontalPadding=16,super.key});
   final String title,subtitle;final bool back;final SakuinStore? store;final double horizontalPadding;
   @override Widget build(BuildContext context)=>Padding(
-    padding:EdgeInsets.fromLTRB(horizontalPadding,14,horizontalPadding,15),
-    child:Row(children:[
-      if(back)...[InkWell(onTap:()=>Navigator.of(context).maybePop(),
-        child:const Padding(padding:EdgeInsets.only(right:12),child:Icon(Icons.chevron_left,size:25,color:kText)))],
-      Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        LText(tr(title),style:TextStyle(fontSize:17,fontWeight:FontWeight.w800,color:Theme.of(context).brightness==Brightness.dark?Colors.white:kText,letterSpacing:-.3)),
-        if(subtitle.isNotEmpty)...[const SizedBox(height:2),LText(subtitle,
-          style:const TextStyle(fontSize:10,color:kMute))],
-      ])),
-      if(store!=null)CircleAvatar(radius:17,backgroundColor:kBlueDark,
-        child:LText(store!.accountInitials,style:const TextStyle(color:kWhite,fontSize:10,fontWeight:FontWeight.w700))),
-    ]));
+      padding:EdgeInsets.fromLTRB(horizontalPadding,14,horizontalPadding,15),
+      child:Row(children:[
+        if(back)...[InkWell(onTap:()=>Navigator.of(context).maybePop(),
+            child:const Padding(padding:EdgeInsets.only(right:12),child:Icon(Icons.chevron_left,size:25,color:kText)))],
+        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          LText(tr(title),style:TextStyle(fontSize:17,fontWeight:FontWeight.w800,color:Theme.of(context).brightness==Brightness.dark?Colors.white:kText,letterSpacing:-.3)),
+          if(subtitle.isNotEmpty)...[const SizedBox(height:2),LText(subtitle,
+              style:const TextStyle(fontSize:10,color:kMute))],
+        ])),
+        if(store!=null)CircleAvatar(radius:17,backgroundColor:kBlueDark,
+            child:LText(store!.accountInitials,style:const TextStyle(color:kWhite,fontSize:10,fontWeight:FontWeight.w700))),
+      ]));
 }
 class FinanceHero extends StatelessWidget {
   const FinanceHero({required this.label,required this.value,this.detail='',this.icon=Icons.account_balance_wallet_rounded,super.key});
   final String label,value,detail;final IconData icon;
   @override Widget build(BuildContext context)=>Container(width:double.infinity,
-    padding:const EdgeInsets.all(18),
-    decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),
-      gradient:const LinearGradient(colors:[kBlueDark,kInk,kBlueLight],begin:Alignment.topLeft,end:Alignment.bottomRight),
-      boxShadow:[BoxShadow(color:kInk.withValues(alpha:.16),blurRadius:22,offset:const Offset(0,9))]),
-    child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      LText(label,style:const TextStyle(fontSize:10,color:Colors.white70)),
-      const SizedBox(height:9),FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
-        child:Text(value,style:const TextStyle(fontSize:25,color:kWhite,fontWeight:FontWeight.w800))),
-      if(detail.isNotEmpty)...[const SizedBox(height:8),LText(detail,
-        style:const TextStyle(fontSize:10,color:Colors.white70))],
-    ])),const SizedBox(width:10),Container(padding:const EdgeInsets.all(11),
-        decoration:BoxDecoration(color:Colors.white.withOpacity(.13),borderRadius:BorderRadius.circular(12)),
-        child:Icon(icon,color:Colors.white,size:31))]));
+      padding:const EdgeInsets.all(18),
+      decoration:BoxDecoration(borderRadius:BorderRadius.circular(18),
+          gradient:const LinearGradient(colors:[kBlueDark,kInk,kBlueLight],begin:Alignment.topLeft,end:Alignment.bottomRight),
+          boxShadow:[BoxShadow(color:kInk.withValues(alpha:.16),blurRadius:22,offset:const Offset(0,9))]),
+      child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        LText(label,style:const TextStyle(fontSize:10,color:Colors.white70)),
+        const SizedBox(height:9),FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,
+            child:Text(value,style:const TextStyle(fontSize:25,color:kWhite,fontWeight:FontWeight.w800))),
+        if(detail.isNotEmpty)...[const SizedBox(height:8),LText(detail,
+            style:const TextStyle(fontSize:10,color:Colors.white70))],
+      ])),const SizedBox(width:10),Container(padding:const EdgeInsets.all(11),
+          decoration:BoxDecoration(color:Colors.white.withOpacity(.13),borderRadius:BorderRadius.circular(12)),
+          child:Icon(icon,color:Colors.white,size:31))]));
 }
 class CategoryGlyph extends StatelessWidget {
   const CategoryGlyph(this.category,{this.size=36,super.key});
@@ -163,8 +159,8 @@ class CategoryGlyph extends StatelessWidget {
     else if(c.contains('transfer')||c.contains('pindah')){color=kInk;bg=kBlueTint;icon=Icons.swap_horiz;}
     final path=categoryAsset(category);
     return Container(height:size,width:size,padding:EdgeInsets.all(path==null?0:4),
-      decoration:BoxDecoration(color:bg,borderRadius:BorderRadius.circular(11)),
-      child:path==null?Icon(icon,color:color,size:size*.52):Image.asset(path,fit:BoxFit.contain));
+        decoration:BoxDecoration(color:bg,borderRadius:BorderRadius.circular(11)),
+        child:path==null?Icon(icon,color:color,size:size*.52):Image.asset(path,fit:BoxFit.contain));
   }
 }
 
@@ -214,7 +210,7 @@ class ActionRow extends StatelessWidget {
   @override Widget build(BuildContext context)=>InkWell(onTap:onTap,child:SakuinCard(
     color:kWhite,border:true,child:Row(children:[
     Container(width:38,height:38,decoration:BoxDecoration(color:kBlueTint,
-      borderRadius:BorderRadius.circular(11)),child:Icon(icon,color:kInk,size:21)),const SizedBox(width:10),
+        borderRadius:BorderRadius.circular(11)),child:Icon(icon,color:kInk,size:21)),const SizedBox(width:10),
     Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       LText(title,style:const TextStyle(fontWeight:FontWeight.w700,fontSize:12)),
       LText(tr(subtitle),style:const TextStyle(fontSize:10,color:kMute)),
@@ -223,8 +219,9 @@ class ActionRow extends StatelessWidget {
   ));
 }
 class EntryRow extends StatelessWidget {
-  const EntryRow({required this.store,required this.entry,super.key});
+  const EntryRow({required this.store,required this.entry,this.hideAmount=false,super.key});
   final SakuinStore store;final PocketEntry entry;
+  final bool hideAmount;
   @override Widget build(BuildContext context){
     final income=entry.kind=='income',transfer=entry.kind=='transfer';
     return InkWell(onTap:(){
@@ -247,9 +244,9 @@ class EntryRow extends StatelessWidget {
       CategoryGlyph(income?'Pemasukan':transfer?'Pindah Saldo':entry.category,size:37),
       const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Text(entry.title,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800,color:kText),
-          maxLines:1,overflow:TextOverflow.ellipsis),
-        const SizedBox(height:3),LText('${entry.category} · ${dateText(entry.time)}',
-          style:const TextStyle(fontSize:9,color:kMute),maxLines:1,overflow:TextOverflow.ellipsis),
+            maxLines:1,overflow:TextOverflow.ellipsis),
+        const SizedBox(height:3),LText('${tr(entry.category)} · ${dateText(entry.time)}',
+            style:const TextStyle(fontSize:9,color:kMute),maxLines:1,overflow:TextOverflow.ellipsis),
       ])),if(entry.hasReceipt) IconButton(
         tooltip:'Lihat struk',icon:const Icon(Icons.receipt_long_outlined,color:kInk,size:19),
         onPressed:() async {
@@ -263,9 +260,9 @@ class EntryRow extends StatelessWidget {
             ));
           } catch(e) {if(context.mounted)notice(context,'Tidak dapat membuka struk: $e');}
         },
-      ),const SizedBox(width:7),LText('${income?'+':transfer?'':'-'}${money(entry.amount)}',
-        style:TextStyle(fontSize:10,fontWeight:FontWeight.w800,
-          color:income?kPositive:transfer?kInk:kNegative)),
+      ),const SizedBox(width:7),LText(hideAmount?'Rp••••••':'${income?'+':transfer?'':'-'}${money(entry.amount)}',
+          style:TextStyle(fontSize:10,fontWeight:FontWeight.w800,
+              color:income?kPositive:transfer?kInk:kNegative)),
     ])));
   }
 }
@@ -333,11 +330,6 @@ class MiniShortcut extends StatelessWidget {
   ])));
 }
 
-
-
-/// Disposes text controllers when a dialog route is unmounted, not at the
-/// beginning of the closing animation. This prevents disposed-controller
-/// interactions with a still-visible keyboard/dialog.
 class ManagedDialogControllers extends StatefulWidget {
   const ManagedDialogControllers({required this.controllers,required this.child,super.key});
   final List<ChangeNotifier> controllers;

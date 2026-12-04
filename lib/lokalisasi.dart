@@ -1,8 +1,56 @@
 part of 'main.dart';
 
-// Localisation central for visible application UI. Financial records keep their raw values.
 const Map<String,String> englishUiLabels = <String,String>{
+  'Selisih pemasukan dan pengeluaran': 'Income minus expenses',
+  '＋ Pemasukan': '＋ Income',
+  '－ Pengeluaran': '－ Expenses',
+  'Transaksi hanya-baca': 'Transactions (Read Only)',
+  'Penghematan potensial': 'Potential savings',
+  'Perkiraan pengeluaran': 'Projected spending',
+  'Target referensi': 'Reference goal',
+  'Atur batas pengeluaran': 'Set spending limits',
+  'Evaluasi keuangan': 'Review finances',
+  'Sisa anggaran kategori yang diatur': 'Remaining budget for configured categories',
+  'Uang berpindah saat pencatatan': 'Money transferred when recorded',
   'Kategori': 'Category',
+  'Makanan & Minuman': 'Food & Drinks',
+  'Belanja Bulanan': 'Monthly Shopping',
+  'Hiburan': 'Entertainment',
+  'Biaya Admin': 'Administration Fees',
+  'Donasi': 'Donations',
+  'Hadiah': 'Gifts',
+  'Investasi': 'Investments',
+  'Kesehatan': 'Health',
+  'Liburan': 'Travel',
+  'Pajak': 'Tax',
+  'Pembayaran': 'Payments',
+  'Pendidikan': 'Education',
+  'Pengeluaran Bisnis': 'Business Expenses',
+  'Perlengkapan Rumah Tangga': 'Household Supplies',
+  'Tagihan Rutin': 'Recurring Bills',
+  'Transportasi': 'Transport',
+  'Lainnya': 'Other',
+  'Tanpa kategori': 'Uncategorized',
+  'Tampilkan nominal': 'Show amounts',
+  'Sembunyikan nominal': 'Hide amounts',
+  'Lihat pengingat anggaran': 'View budget alerts',
+  'Pengingat Anggaran': 'Budget Alerts',
+  'Melebihi batas': 'Over by',
+  'Lebih': 'Over by',
+  'Anggaran': 'Budget',
+  'Kategori melewati anggaran': 'Categories Over Budget',
+  'Konfirmasi dampak saldo': 'Confirm Balance Impact',
+  'Lanjut Catat': 'Proceed',
+  'Saldo awal': 'Opening Balance',
+  'Total saldo mencakup saldo awal rekening. Pemasukan hanya dari transaksi.': 'Total balance includes opening balances. Income includes transactions only.',
+  'Saldo awal menambah total saldo, bukan pemasukan transaksi.': 'Opening balances increase total balance, not transaction income.',
+  'Belum ada batas anggaran bulan ini.': 'No monthly budgets have been configured.',
+  'Tidak ada kategori yang melampaui batas bulan ini.': 'No categories exceed their limits this month.',
+  'Pengingat tersedia di dalam aplikasi, bukan notifikasi push.': 'Alerts appear inside the app, not as push notifications.',
+  'Transaksi pada kategori tanpa batas tidak dihitung dalam sisa anggaran.': 'Expenses in unbudgeted categories are excluded from remaining budget.',
+  'Backend saat ini menambah saldo rekening ketika hutang dibuat, lalu menguranginya saat dibayar. Lanjut hanya jika uang pinjaman benar-benar baru diterima.': 'The current backend adds to the account balance when debt is created, then deducts repayments. Continue only if the loan money has actually just been received.',
+  'Backend saat ini mengurangi saldo rekening ketika piutang dibuat, lalu menambahnya saat dilunasi. Lanjut hanya jika uang benar-benar baru dipinjamkan.': 'The current backend deducts the loaned amount when a receivable is created, then adds repayments. Continue only if the money has actually just been lent.',
+  'Catatan baru memengaruhi saldo rekening pada backend yang terpasang. Pinjaman lama yang sudah tercakup dalam saldo awal jangan dicatat ulang.': 'New loan records affect balances on the installed backend. Do not re-enter old loans already included in opening balances.',
   'Transaksi': 'Transactions',
   'Rekening': 'Accounts',
   'Rekap': 'Reports',
@@ -231,24 +279,6 @@ const Map<String,String> englishUiLabels = <String,String>{
   'Foto Struk': 'Receipt Photo',
   'Mode Viewer: transaksi hanya dapat dilihat.': 'Viewer Mode: transactions are read-only.',
   'Mode Viewer • Hanya melihat data. Untuk mengubah transaksi, minta akses Editor kepada Owner.': 'Viewer Mode • Read-only. Ask the Owner for Editor access to make changes.',
-  'Makanan & Minuman': 'Food & Drinks',
-  'Belanja Bulanan': 'Monthly Shopping',
-  'Hiburan': 'Entertainment',
-  'Biaya Admin': 'Administrative Fees',
-  'Donasi': 'Donations',
-  'Hadiah': 'Gifts',
-  'Investasi': 'Investments',
-  'Kesehatan': 'Health',
-  'Liburan': 'Travel',
-  'Pajak': 'Taxes',
-  'Pembayaran': 'Payments',
-  'Pendidikan': 'Education',
-  'Pengeluaran Bisnis': 'Business Expenses',
-  'Perlengkapan Rumah Tangga': 'Household Supplies',
-  'Tagihan Rutin': 'Recurring Bills',
-  'Transportasi': 'Transportation',
-  'Lainnya': 'Other',
-  'Tanpa kategori': 'Uncategorized',
   'Analisis berdasarkan transaksi yang dicatat, bukan model AI generatif.': 'Analysis is based on recorded transactions, not generative AI.',
   'Contoh jika pengeluaran turun 10%': 'Example if expenses decrease by 10%',
   'Kategori pengeluaran terbesar': 'Largest expense category',
@@ -278,7 +308,6 @@ const Map<String,String> englishUiLabels = <String,String>{
   'Kurangi pengeluaran yang dapat ditunda agar kondisi keuangan membaik.': 'Reduce deferrable expenses to improve your financial position.',
   'Belum ada transaksi pengeluaran': 'No expense transactions yet',
   'Nama rekening': 'Account Name',
-  'Saldo awal': 'Opening Balance',
   'Saldo awal tercatat': 'Recorded Opening Balance',
   'Contoh: BNI': 'Example: BNI',
   'Nominal transfer': 'Transfer Amount',
@@ -377,6 +406,21 @@ const Map<String,String> englishUiPrefixes = <String,String>{
   'Pengingat anggaran dalam aplikasi aktif.': 'Budget reminders are active in the app.',
   'Pengingat anggaran nonaktif.': 'Budget reminders are disabled.',
   'Saldo tersedia: ': 'Available balance: ',
+  'Anggaran ': 'Budget ',
+  'Penghematan potensial: ': 'Potential savings: ',
+  'Perkiraan pengeluaran: ': 'Projected spending: ',
+  'Target referensi: ': 'Reference goal: ',
+  'Pemakaian anggaran: ': 'Budget usage: ',
+  'Pemasukan bulan ini ': 'Income this month ',
+  'Ubah Anggaran ': 'Edit Budget ',
+  'Pengeluaran berkategori anggaran melebihi batas gabungan ': 'Spending in budgeted categories exceeds combined limits by ',
+
+  'Total batas kategori: ': 'Total category limits: ',
+  'Terpakai di kategori beranggaran: ': 'Spent in budgeted categories: ',
+  'Selisih batas - terpakai: ': 'Budget limit minus spending: ',
+  'Sisa anggaran kategori yang diatur: ': 'Remaining configured budget: ',
+  ' kategori melewati batas. Pemakaian gabungan ': ' categories exceed limits. Combined usage ',
+  'Pemakaian anggaran mendekati batas (': 'Budget usage is nearing its limit (',
   'Saldo: ': 'Balance: ',
   'Gagal mencatat pembayaran: ': 'Could not record payment: ',
   'Gagal memuat workspace: ': 'Could not load workspaces: ',
@@ -430,6 +474,14 @@ String tr(String source) {
   if (AppLanguage.code != 'en') return source;
   final exact = englishUiLabels[source];
   if (exact != null) return exact;
+  final budgetExceeded=RegExp(r'^Anggaran (.+) terlampaui: (.+)$').firstMatch(source);
+  if(budgetExceeded!=null) return 'Budget ${budgetExceeded.group(1)} exceeded by ${budgetExceeded.group(2)}';
+  final budgetCategoryExceeded=RegExp(r'^(.+) melebihi batas (.+)\.$').firstMatch(source);
+  if(budgetCategoryExceeded!=null) return '${budgetCategoryExceeded.group(1)} is over budget by ${budgetCategoryExceeded.group(2)}.';
+  final budgetNear=RegExp(r'^Pemakaian anggaran mendekati batas \((.+)\)\.$').firstMatch(source);
+  if(budgetNear!=null) return 'Budget usage is nearing its limit (${budgetNear.group(1)}).';
+  final budgetUsage=RegExp(r'^(\d+) kategori melewati batas\. Pemakaian gabungan (.+)\.$').firstMatch(source);
+  if(budgetUsage!=null) return '${budgetUsage.group(1)} categories are over budget. Combined usage ${budgetUsage.group(2)}.';
   if(source.startsWith('Sisa ') && source.contains(' dari ')) {
     return source.replaceFirst('Sisa ', 'Remaining ').replaceFirst(' dari ', ' of ');
   }
@@ -451,8 +503,6 @@ String tr(String source) {
   return source;
 }
 
-/// Localised drop-in for Text. Constructor stays const, so existing const widget
-/// trees remain valid when app language changes.
 class LText extends StatelessWidget {
   const LText(this.data, {super.key, this.style, this.textAlign, this.maxLines,
     this.overflow, this.softWrap, this.textDirection, this.textScaler,
@@ -476,10 +526,10 @@ class LText extends StatelessWidget {
     // Depend on Localizations so const LText widgets update on locale changes.
     Localizations.localeOf(context);
     return Text(tr(data),
-    style:style, textAlign:textAlign, maxLines:maxLines, overflow:overflow,
-    softWrap:softWrap, textDirection:textDirection, textScaler:textScaler,
-    locale:locale, strutStyle:strutStyle, semanticsLabel:semanticsLabel,
-    textWidthBasis:textWidthBasis, textHeightBehavior:textHeightBehavior,
-    selectionColor:selectionColor);
+        style:style, textAlign:textAlign, maxLines:maxLines, overflow:overflow,
+        softWrap:softWrap, textDirection:textDirection, textScaler:textScaler,
+        locale:locale, strutStyle:strutStyle, semanticsLabel:semanticsLabel,
+        textWidthBasis:textWidthBasis, textHeightBehavior:textHeightBehavior,
+        selectionColor:selectionColor);
   }
 }

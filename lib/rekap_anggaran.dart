@@ -1,11 +1,8 @@
 part of 'main.dart';
 
-// Warna kategori digunakan bersama oleh diagram donat dan daftar keterangannya.
+
 const _warnaKategoriRekap = [kInk, kOrange, kPurple, kTeal, kNegative];
 
-// ================================
-// Bagian: pages/recap/donut_painter.dart
-// ================================
 class DonutPainter extends CustomPainter {
   DonutPainter(this.values);final List<int> values;
   @override void paint(Canvas canvas,Size size){
@@ -83,7 +80,7 @@ class _RecapPageState extends State<RecapPage> {
       if(period==2 && range!=null)...[
         const SizedBox(height:8),
         LText('Periode: ${dateText(range!.start)} – ${dateText(range!.end)}',
-          style:const TextStyle(fontSize:10,color:kMute)),
+            style:const TextStyle(fontSize:10,color:kMute)),
       ],
       const SizedBox(height:14),Row(children:[
         Expanded(child:SakuinCard(color:kMint,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -141,7 +138,7 @@ class _RecapPageState extends State<RecapPage> {
               padding:const EdgeInsets.symmetric(vertical:4),child:Row(children:[
             Container(width:8,height:8,decoration:BoxDecoration(color:_warnaKategoriRekap[i],
                 borderRadius:BorderRadius.circular(3))),
-            const SizedBox(width:6),Expanded(child:LText(kategoriDitampilkan[i].key,
+            const SizedBox(width:6),Expanded(child:LText(tr(kategoriDitampilkan[i].key),
                 style:const TextStyle(fontSize:9,color:kText),
                 maxLines:1,overflow:TextOverflow.ellipsis)),
             LText('${expense==0?0:(100*kategoriDitampilkan[i].value/expense).round()}%',
@@ -162,9 +159,6 @@ class _RecapPageState extends State<RecapPage> {
       decoration:BoxDecoration(color:color,borderRadius:const BorderRadius.vertical(top:Radius.circular(4))));
 }
 
-// ================================
-// Bagian: pages/budget/budget_page.dart
-// ================================
 class BudgetPage extends StatefulWidget {
   const BudgetPage({required this.store,super.key});final SakuinStore store;
   @override State<BudgetPage> createState()=>_BudgetPageState();
@@ -188,25 +182,27 @@ class _BudgetPageState extends State<BudgetPage>{
     final ctrl=TextEditingController();
     await showDialog<void>(context:context,builder:(d)=>StatefulBuilder(builder:(d,update)=>AlertDialog(scrollable:true,insetPadding:const EdgeInsets.symmetric(horizontal:16,vertical:16),
         title:const LText('Tambah Anggaran'),content:Column(mainAxisSize:MainAxisSize.min,children:[
-      DropdownButtonFormField<String>(value:selected,isExpanded:true,
-          items:SakuinStore.categories.map((c)=>DropdownMenuItem(value:c,
-              child:LText(c,style:const TextStyle(fontSize:12)))).toList(),
-          onChanged:(c){if(c!=null)update(()=>selected=c);}),
-      const SizedBox(height:10),FlatField(label:'Batas nominal',controller:ctrl,numeric:true),
-    ]),actions:[TextButton(onPressed:()=>Navigator.pop(d),child:const LText('Batal')),
-      TextButton(onPressed:()async{
-        try {await widget.store.setBudget(selected,amountOf(ctrl.text));
-        if(d.mounted)Navigator.pop(d);
-        }catch(e){if(d.mounted)notice(d,'Gagal menyimpan anggaran: $e');}
-      },child:const LText('Simpan'))])));
+          DropdownButtonFormField<String>(value:selected,isExpanded:true,
+              items:SakuinStore.categories.map((c)=>DropdownMenuItem(value:c,
+                  child:LText(c,style:const TextStyle(fontSize:12)))).toList(),
+              onChanged:(c){if(c!=null)update(()=>selected=c);}),
+          const SizedBox(height:10),FlatField(label:'Batas nominal',controller:ctrl,numeric:true),
+        ]),actions:[TextButton(onPressed:()=>Navigator.pop(d),child:const LText('Batal')),
+          TextButton(onPressed:()async{
+            try {await widget.store.setBudget(selected,amountOf(ctrl.text));
+            if(d.mounted)Navigator.pop(d);
+            }catch(e){if(d.mounted)notice(d,'Gagal menyimpan anggaran: $e');}
+          },child:const LText('Simpan'))])));
   }
   @override Widget build(BuildContext context)=>Scaffold(body:SafeArea(child:Column(children:[
     ScreenHeader(title:'Smart Budget',subtitle:'Pantau saldo dan batas pengeluaran',back:true),
     Expanded(child:AnimatedBuilder(animation:widget.store,builder:(context,_) {
       final s=widget.store,now=DateTime.now(),spent=s.expenseFor(now),income=s.incomeFor(now);
-      final limits=s.budgets.values.fold<int>(0,(sum,v)=>sum+v);
-      final remaining=max(0,limits-spent);
-      final utilization=limits==0?0.0:(spent/limits).clamp(0.0,1.0).toDouble();
+      final limits=s.totalBudgetLimit;
+      final used=s.budgetedSpend(now);
+      final remaining=s.budgetRemaining(now);
+      final exceeded=s.exceededBudgets(now);
+      final utilization=limits==0?0.0:(used/limits).clamp(0.0,1.0).toDouble();
       return ListView(padding:const EdgeInsets.fromLTRB(16,4,16,26),children:[
         FinanceHero(label:'Saldo tersedia di semua rekening',value:money(s.totalBalance),
             detail:'${s.accounts.length} rekening aktif',icon:Icons.account_balance_wallet_outlined),
@@ -214,9 +210,16 @@ class _BudgetPageState extends State<BudgetPage>{
         const SizedBox(height:12),SakuinCard(color:kYellowSoft,child:Row(children:[
           const Icon(Icons.warning_amber_rounded,color:kOrange,size:22),const SizedBox(width:10),
           Expanded(child:LText(limits<=0?'Tetapkan batas anggaran agar pengeluaran terpantau.':
-          spent>limits?'Pengeluaran bulan ini telah melewati anggaran.':
-          'Pengeluaran perlu diperhatikan. Sisa anggaran ${money(remaining)}.',
+          exceeded.isNotEmpty?'${tr(exceeded.first.category)} melebihi batas ${money(exceeded.first.excess)}.':
+          remaining<0?'Pengeluaran berkategori anggaran melebihi batas gabungan ${money(-remaining)}.':
+          'Sisa anggaran kategori yang diatur: ${money(remaining)}.',
               style:const TextStyle(fontSize:10,color:kText,fontWeight:FontWeight.w600))),
+        ])),const SizedBox(height:9),
+        if(limits>0)SakuinCard(color:kWhite,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          LText('Total batas kategori: ${money(limits)}',style:const TextStyle(fontSize:10,color:kText)),
+          LText('Terpakai di kategori beranggaran: ${money(used)}',style:const TextStyle(fontSize:10,color:kText)),
+          LText('Selisih batas - terpakai: ${money(remaining)}',style:const TextStyle(fontSize:10,fontWeight:FontWeight.w800,color:kBlueDark)),
+          const SizedBox(height:5),const CaptionText('Transaksi pada kategori tanpa batas tidak dihitung dalam sisa anggaran.'),
         ])),const SizedBox(height:17),
         Row(children:[const Expanded(child:LText('Anggaran per Kategori',
             style:TextStyle(fontSize:14,fontWeight:FontWeight.w800,color:kText))),
@@ -249,20 +252,23 @@ class _BudgetPageState extends State<BudgetPage>{
               style:const TextStyle(color:kMute,fontSize:10)),
           const SizedBox(height:8),const CaptionText('Simulasi matematis, bukan prediksi transaksi otomatis.'),
         ])),const SizedBox(height:10),
-        SakuinCard(color:kMint,child:Row(children:[const Icon(Icons.check_circle_outline,color:kPositive),
-          const SizedBox(width:8),Expanded(child:LText('Pemakaian anggaran: ${(utilization*100).round()}% · Pemasukan bulan ini ${money(income)}',
+        SakuinCard(color:exceeded.isNotEmpty?kPinkSoft:kMint,child:Row(children:[
+          Icon(exceeded.isNotEmpty?Icons.warning_amber_outlined:Icons.check_circle_outline,
+              color:exceeded.isNotEmpty?kNegative:kPositive),
+          const SizedBox(width:8),Expanded(child:LText(
+              exceeded.isNotEmpty?'${exceeded.length} kategori melewati batas. Pemakaian gabungan ${(utilization*100).round()}%.':
+              'Pemakaian anggaran: ${(utilization*100).round()}% · Pemasukan bulan ini ${money(income)}',
               style:const TextStyle(fontSize:10)))])),
       ]);
     })),
   ])));
 }
 
-// ================================
-// Bagian: pages/insight/insight_page.dart
-// ================================
+
 class InsightPage extends StatelessWidget {const InsightPage({required this.store,super.key});final SakuinStore store;
 @override Widget build(BuildContext context){
   final now=DateTime.now(),income=store.incomeFor(now),expense=store.expenseFor(now),diff=income-expense;
+  final exceeded=store.exceededBudgets(now);
   final expByCat=<String,int>{};
   for(final e in store.entries.where((e)=>e.kind=='expense'&&e.time.month==now.month&&e.time.year==now.year)){
     expByCat[e.category]=(expByCat[e.category]??0)+e.amount;
@@ -286,7 +292,7 @@ class InsightPage extends StatelessWidget {const InsightPage({required this.stor
           Expanded(child:_metric('Pengeluaran bulanan',money(expense)))]),
         const Divider(height:17,color:kLine),
         Row(mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
-          const CaptionText('Sisa setelah pengeluaran'),
+          const CaptionText('Selisih pemasukan dan pengeluaran'),
           LText(money(diff),style:const TextStyle(fontSize:12,fontWeight:FontWeight.w800)),
         ]),
       ])),const SizedBox(height:12),SakuinCard(color:kWhite,border:true,child:Column(
@@ -319,12 +325,25 @@ class InsightPage extends StatelessWidget {const InsightPage({required this.stor
         'Pemasukan masih menutup pengeluaran tercatat. Evaluasi kebutuhan agar uang tetap terkendali.':
         'Kurangi pengeluaran yang dapat ditunda agar kondisi keuangan membaik.',
             style:const TextStyle(fontSize:11)),
-      ])),const SizedBox(height:12),SakuinCard(color:kWhite,border:true,
+      ])),const SizedBox(height:12),
+      if(store.budgetAlerts && exceeded.isNotEmpty)...[
+        SakuinCard(color:kPinkSoft,child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          const Row(children:[Icon(Icons.warning_amber_rounded,color:kNegative,size:20),
+            SizedBox(width:7),Expanded(child:LText('Kategori melewati anggaran',
+                style:TextStyle(fontSize:12,fontWeight:FontWeight.w800,color:kNegative)))]),
+          const SizedBox(height:7),
+          for(final b in exceeded)Padding(padding:const EdgeInsets.only(bottom:4),child:
+          LText('${tr(b.category)}: ${money(b.spent)} / ${money(b.limit)} · ${tr('Lebih')} ${money(b.excess)}',
+              style:const TextStyle(fontSize:10,color:kText))),
+          const CaptionText('Pengingat tersedia di dalam aplikasi, bukan notifikasi push.'),
+        ])),const SizedBox(height:12),
+      ],
+      SakuinCard(color:kWhite,border:true,
           child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             const Row(children:[Icon(Icons.warning_amber_outlined,size:18,color:kTeal),SizedBox(width:7),
               LText('Kategori pengeluaran terbesar',style:TextStyle(fontWeight:FontWeight.w700,fontSize:12))]),
             const SizedBox(height:8),LText(top==null?'Belum ada transaksi pengeluaran':
-            '${top.key} · ${money(top.value)}',style:const TextStyle(fontSize:12)),
+            '${tr(top.key)} · ${money(top.value)}',style:const TextStyle(fontSize:12)),
             const SizedBox(height:6),const CaptionText('Analisis berdasarkan transaksi yang dicatat, bukan model AI generatif.'),
           ])),
     ])),

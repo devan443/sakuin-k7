@@ -1,8 +1,5 @@
 part of 'main.dart';
 
-// ================================
-// Bagian: pages/auth/welcome_page.dart
-// ================================
 class WelcomePage extends StatelessWidget {
   const WelcomePage({required this.onBegin,super.key});final VoidCallback onBegin;
   @override Widget build(BuildContext context)=>Scaffold(body:SafeArea(
@@ -19,9 +16,6 @@ class WelcomePage extends StatelessWidget {
         ]))])));
 }
 
-// ================================
-// Bagian: pages/auth/auth_page.dart
-// ================================
 class AuthPage extends StatefulWidget {const AuthPage({required this.store,super.key});final SakuinStore store;
 @override State<AuthPage> createState()=>_AuthPageState();}
 class _AuthPageState extends State<AuthPage> {
@@ -74,9 +68,9 @@ class _AuthPageState extends State<AuthPage> {
         const SizedBox(height:18),Center(child:Container(
             height:135,width:225,decoration:BoxDecoration(color:const Color(0xFFE4EFFD),borderRadius:BorderRadius.circular(90)),
             child:Stack(alignment:Alignment.center,children:[
-              Image.asset('assets/branding/sakuin_mark.png',width:118,height:108,fit:BoxFit.contain),
-              Positioned(right:25,top:10,child:LText('💵',style:TextStyle(fontSize:40))),
-              Positioned(left:16,bottom:19,child:Icon(Icons.circle,color:kInk,size:12)),
+              const Icon(Icons.account_balance_wallet_rounded,size:82,color:kBlueDark),
+              const Positioned(right:30,top:19,child:Icon(Icons.payments_outlined,color:kPositive,size:30)),
+              const Positioned(left:28,bottom:21,child:Icon(Icons.circle,color:kInk,size:12)),
             ]))),
         const SizedBox(height:18),
         LText(registering?'Daftar akun baru':'Masuk ke akun',style:const TextStyle(fontSize:14,fontWeight:FontWeight.w800)),

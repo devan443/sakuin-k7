@@ -1,5 +1,13 @@
 part of 'main.dart';
 
+class BudgetOverrun {
+  const BudgetOverrun(this.category, this.limit, this.spent);
+  final String category;
+  final int limit;
+  final int spent;
+  int get excess => spent - limit;
+}
+
 class SakuinStore extends ChangeNotifier {
   final SharedPreferencesAsync prefs=SharedPreferencesAsync();
   final SakuinApi api = SakuinApi();
@@ -84,8 +92,7 @@ class SakuinStore extends ChangeNotifier {
     ]);
     budgets.addAll({'Makanan & Minuman':3000000,'Belanja Bulanan':1500000,
       'Hiburan':2500000,'Tagihan Rutin':1500000,'Transportasi':1500000});
-    // Saldo hutang/piutang pembuka dari rancangan: belum dicatat sebagai
-    // transaksi baru, sebab saldo awal rekening sudah mencerminkannya.
+
     debts.addAll([
       PocketDebt(id:'debt1',name:'Budi Santoso',total:1500000,remaining:1000000,
           isDebt:true,accountId:'bca',date:days(12),note:'Pinjaman kebutuhan rumah'),
@@ -385,6 +392,21 @@ class SakuinStore extends ChangeNotifier {
   int expenseFor(DateTime month)=>entries.where((e)=>e.kind=='expense' && e.time.year==month.year && e.time.month==month.month).fold(0,(s,e)=>s+e.amount);
   int spent(String category,DateTime month)=>entries.where((e)=>e.kind=='expense' && e.category==category && e.time.year==month.year && e.time.month==month.month).fold(0,(s,e)=>s+e.amount);
   int debtSum(bool isDebt)=>debts.where((d)=>d.isDebt==isDebt).fold(0,(s,d)=>s+d.remaining);
+
+  int get totalBudgetLimit => budgets.values.where((v)=>v>0).fold(0,(s,v)=>s+v);
+  int budgetedSpend(DateTime month) => budgets.entries.where((e)=>e.value>0)
+      .fold(0,(sum,e)=>sum+spent(e.key,month));
+  int budgetRemaining(DateTime month) => totalBudgetLimit-budgetedSpend(month);
+  List<BudgetOverrun> exceededBudgets(DateTime month) {
+    final result=<BudgetOverrun>[];
+    for(final b in budgets.entries) {
+      if(b.value<=0)continue;
+      final used=spent(b.key,month);
+      if(used>b.value)result.add(BudgetOverrun(b.key,b.value,used));
+    }
+    result.sort((a,b)=>b.excess.compareTo(a.excess));
+    return result;
+  }
 
   void _ensureEditor() {
     if(!canEdit) throw const SakuinApiException('Akun Viewer hanya dapat melihat data.');
