@@ -329,7 +329,9 @@ class SakuinStore extends ChangeNotifier {
         freshDebts.add(PocketDebt(id:'${m['id']}',name:'${m['party']}',
             total:integerOf(m['amount']),remaining:integerOf(m['remaining']),
             isDebt:m['type']=='debt',accountId:'${m['account_id']}',
-            date:DateTime.parse('${m['date']}'),note:'${m['note']??''}'));
+            date:DateTime.parse('${m['date']}'),
+            dueDate:m['due_date']==null?null:DateTime.tryParse('${m['due_date']}'),
+            note:'${m['note']??''}'));
       }
     }
     final freshBudgets=<String,int>{};
@@ -441,14 +443,19 @@ class SakuinStore extends ChangeNotifier {
     });
     final transactionId=integerOf(response['transaction_id']);
     if(transactionId<=0) {
-      await refreshFinance();
-      throw const SakuinApiException('Transaksi tersimpan, tetapi server belum mengembalikan ID. Periksa riwayat sebelum mencoba lagi.');
+      try {await refreshFinance();} catch (_) {/* ID belum ada; hindari kirim ulang. */}
+      return const ScanSaveResult(transactionId:0,receiptSaved:false,
+          uploadError:'Transaksi sudah masuk MariaDB, tetapi API tidak mengirim ID. '
+              'Jangan simpan lagi karena bisa membuat duplikat. '
+              'Perbaiki bagian save_transaction pada api.php, lalu periksa riwayat.');
     }
+    // Jangan jadikan kegagalan refresh sebagai kegagalan simpan: ID sudah ada.
+    try {await refreshFinance();} catch (_) {/* Dapat diperbarui kembali dari dashboard. */}
     try {
       await retryReceiptUpload(transactionId,image,ocrText);
       return ScanSaveResult(transactionId:transactionId,receiptSaved:true);
     } catch (error) {
-      await refreshFinance();
+      try {await refreshFinance();} catch (_) {/* Pertahankan error upload awal. */}
       return ScanSaveResult(transactionId:transactionId,receiptSaved:false,uploadError:'$error');
     }
   }
@@ -459,13 +466,25 @@ class SakuinStore extends ChangeNotifier {
     final token=sessionToken;
     final ws=activeWorkspaceId;
     if(token==null || ws==null) throw const SakuinApiException('Silakan login kembali.');
-    await api.request('upload_receipt',{
-      'workspace_id':ws,
-      'transaction_id':transactionId,
-      'image_base64':base64Encode(image),
-      'ocr_text':ocrText,
-    },token:token,timeout:const Duration(seconds:65));
-    await refreshFinance();
+    try {
+      await api.request('upload_receipt',{
+        'workspace_id':ws,
+        'transaction_id':transactionId,
+        'image_base64':base64Encode(image),
+        'ocr_text':ocrText,
+      },token:token,timeout:const Duration(seconds:65));
+    } catch(e) {
+      // Respons upload bisa terputus setelah Cloudinary/DB berhasil.
+      // Jika server sudah mencatat struk, perlakukan sebagai sukses.
+      try {
+        await refreshFinance();
+        if(entries.any((item)=>item.id=='$transactionId' && item.hasReceipt))return;
+      } catch(_) { /* Pertahankan pesan kesalahan upload awal. */ }
+      rethrow;
+    }
+    // Upload telah dikonfirmasi server. Kegagalan refresh dashboard tidak
+    // berarti foto gagal diunggah, jadi jangan menyuruh pengguna upload ulang.
+    try {await refreshFinance();} catch (_) {/* Muat ulang ketika kembali ke dashboard. */}
   }
 
   Future<Uint8List> receiptImage(String id) async {
@@ -514,7 +533,9 @@ class SakuinStore extends ChangeNotifier {
     _ensureEditor();
     await financeRequest('create_debt',{
       'account_id':integerOf(debt.accountId),'type':debt.isDebt?'debt':'receivable',
-      'amount':debt.total,'party':debt.name,'date':sqlDate(debt.date),'note':debt.note,
+      'amount':debt.total,'party':debt.name,'date':sqlDate(debt.date),
+      'due_date':debt.dueDate==null?'':sqlDate(debt.dueDate!),
+      'note':debt.note,
     });
     await refreshFinance();
   }

@@ -7,11 +7,39 @@ class TransactionsPage extends StatefulWidget {
 }
 class _TransactionsPageState extends State<TransactionsPage> {
   int period=1;
+  DateTime selectedDate=DateTime.now();
   bool _hideAmounts=false;
+  bool _refreshing=false;
+
+  Future<void> _pickHistoryDate() async {
+    final result=await showDatePicker(
+      context:context,
+      initialDate:selectedDate,
+      firstDate:DateTime(2020),
+      lastDate:DateTime(2100),
+      helpText:period==0?'Pilih tanggal transaksi':'Pilih tanggal pada bulan yang ingin ditampilkan',
+    );
+    if(!mounted || result==null)return;
+    setState(()=>selectedDate=result);
+  }
+
+  Future<void> _refreshHistory() async {
+    if(_refreshing)return;
+    setState(()=>_refreshing=true);
+    try {
+      await widget.store.refreshFinance();
+    } catch(e) {
+      if(mounted)notice(context,'Riwayat gagal diperbarui: $e');
+    } finally {
+      if(mounted)setState(()=>_refreshing=false);
+    }
+  }
+
   @override Widget build(BuildContext context) {
     final store=widget.store,now=DateTime.now();
-    final sorted=store.entries.where((e)=>e.time.year==now.year && e.time.month==now.month &&
-        (period==1 || e.time.day==now.day)).toList()..sort((a,b)=>b.time.compareTo(a.time));
+    final sorted=store.entries.where((e)=>e.time.year==selectedDate.year &&
+        e.time.month==selectedDate.month &&
+        (period==1 || e.time.day==selectedDate.day)).toList();
     final income=sorted.where((e)=>e.kind=='income').fold<int>(0,(sum,e)=>sum+e.amount);
     final expense=sorted.where((e)=>e.kind=='expense').fold<int>(0,(sum,e)=>sum+e.amount);
     final exceeded=store.exceededBudgets(now);
@@ -19,7 +47,9 @@ class _TransactionsPageState extends State<TransactionsPage> {
     final spentInBudget=store.budgetedSpend(now);
     final nearBudget=hasBudget && spentInBudget*100>=store.totalBudgetLimit*80;
     return Stack(children:[
-      ListView(padding:const EdgeInsets.fromLTRB(16,15,16,88),children:[
+      RefreshIndicator(onRefresh:_refreshHistory,child:ListView(
+          physics:const AlwaysScrollableScrollPhysics(),
+          padding:const EdgeInsets.fromLTRB(16,15,16,88),children:[
         const SakuinBrand(compact:true),const SizedBox(height:12),
         Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           const LText('WORKSPACE AKTIF',style:TextStyle(fontSize:9,color:kMute,letterSpacing:.8)),
@@ -75,26 +105,49 @@ class _TransactionsPageState extends State<TransactionsPage> {
             onTap:()=>openPage(context,ScanPage(store:store))),
         if(store.isViewer)const ReadOnlyBanner(),
         const SizedBox(height:9),if(store.budgetAlerts && (exceeded.isNotEmpty||nearBudget))
-          InkWell(onTap:()=>openPage(context,BudgetPage(store:store)),child:SakuinCard(color:kYellowSoft,padding:12,
-              child:Row(children:[Icon(Icons.warning_amber_rounded,color:exceeded.isEmpty?kOrange:kNegative,size:21),
-                const SizedBox(width:9),Expanded(child:LText(
-                    exceeded.isNotEmpty
-                        ? 'Anggaran ${tr(exceeded.first.category)} terlampaui: ${money(exceeded.first.excess)}'
-                        : 'Pemakaian anggaran mendekati batas (${(spentInBudget*100/store.totalBudgetLimit).round()}%).',
-                    maxLines:2,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700,color:kText))),
-                const Icon(Icons.chevron_right,color:kText,size:18)]))),
+          InkWell(onTap:()=>openPage(context,BudgetPage(store:store)),child:SakuinCard(
+              color:exceeded.isNotEmpty?kPinkSoft:kYellowSoft,padding:12,
+              child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Row(children:[
+                  Icon(Icons.warning_amber_rounded,color:exceeded.isEmpty?kOrange:kNegative,size:21),
+                  const SizedBox(width:9),Expanded(child:LText(
+                      exceeded.isNotEmpty
+                          ? '${exceeded.length} kategori anggaran terlampaui'
+                          : 'Pemakaian anggaran mendekati batas (${(spentInBudget*100/store.totalBudgetLimit).round()}%).',
+                      maxLines:2,style:const TextStyle(fontSize:11,fontWeight:FontWeight.w800,color:kText))),
+                  const Icon(Icons.chevron_right,color:kText,size:18),
+                ]),
+                if(exceeded.isNotEmpty)...[
+                  const SizedBox(height:5),
+                  for(final b in exceeded.take(3))Padding(
+                      padding:const EdgeInsets.only(left:30,bottom:2),
+                      child:LText('${tr(b.category)}: lebih ${money(b.excess)}',
+                          maxLines:2,style:const TextStyle(fontSize:10,color:kNegative))),
+                  if(exceeded.length>3)Padding(
+                      padding:const EdgeInsets.only(left:30),
+                      child:LText('+${exceeded.length-3} kategori lainnya',
+                          style:const TextStyle(fontSize:10,color:kMute))),
+                ],
+              ]))),
         const SizedBox(height:17),Row(children:[
           const Expanded(child:LText('Riwayat Transaksi',style:TextStyle(fontSize:14,color:kBlueDark,fontWeight:FontWeight.w800))),
+          IconButton(
+              tooltip:tr('Perbarui riwayat'),
+              onPressed:_refreshing?null:_refreshHistory,
+              icon:_refreshing
+                  ? const SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2))
+                  : const Icon(Icons.refresh,size:20,color:kInk)),
           TextButton(onPressed:()=>openPage(context,AllEntriesPage(store:store)),
               child:const LText('Lihat semua',style:TextStyle(fontSize:10,color:kInk,fontWeight:FontWeight.w700))),
-        ]),PeriodStrip(selected:period,onSelect:(v)=>setState(()=>period=v)),
+        ]),PeriodStrip(selected:period,date:selectedDate,onPickDate:_pickHistoryDate,
+            onSelect:(v)=>setState(()=>period=v)),
         const SizedBox(height:9),
         SakuinCard(padding:4,child:Column(children:[
           if(sorted.isEmpty)const Padding(padding:EdgeInsets.all(20),child:CaptionText('Belum ada transaksi pada periode ini.')),
           ...sorted.take(8).map((e)=>Padding(padding:const EdgeInsets.symmetric(horizontal:9),
               child:EntryRow(store:store,entry:e,hideAmount:_hideAmounts))),
         ])),
-      ]),
+      ])),
       if(store.canEdit) Positioned(bottom:18,right:20,child:FloatingActionButton(
           heroTag:'sakuin-add',backgroundColor:kInk,foregroundColor:kWhite,
           shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14)),

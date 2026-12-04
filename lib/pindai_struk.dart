@@ -44,7 +44,10 @@ class _ScanPageState extends State<ScanPage> {
   Future<void> pick(ImageSource source) async {
     if (busy) return;
     try {
-      final file = await ImagePicker().pickImage(source: source, imageQuality: 75, maxWidth: 1500);
+      // Teks kecil lebih terbaca pada resolusi cukup tinggi.
+      // Tetap kompres foto agar unggahan Cloudinary tidak melewati 4 MB.
+      final file = await ImagePicker().pickImage(source: source,
+          imageQuality: 85, maxWidth: 1920, maxHeight: 2800);
       if (file == null) return;
       final data = await file.readAsBytes();
       if (data.lengthInBytes > 4 * 1024 * 1024) {
@@ -67,10 +70,14 @@ class _ScanPageState extends State<ScanPage> {
         if (!mounted) return;
         ocrText = result.text;
         if (result.merchant.isNotEmpty) merchant.text = result.merchant;
-        if (result.total != null) amount.text = formatInputAmount(result.total!);
+        if (result.total != null) {
+          amount.text = formatInputAmount(result.total!);
+        } else {
+          amount.clear(); // Jangan mengisi otomatis jika label TOTAL tidak meyakinkan.
+        }
         ocrStatus = result.text.trim().isEmpty
             ? 'Tidak ada teks terbaca. Periksa foto dan isi secara manual.'
-            : 'OCR selesai. Periksa nominal dan nama toko sebelum menyimpan.';
+            : 'OCR selesai. Total dan nama toko adalah perkiraan; cocokkan dengan foto struk sebelum menyimpan.';
       } catch (e) {
         if (!mounted) return;
         ocrStatus = kIsWeb
@@ -88,7 +95,7 @@ class _ScanPageState extends State<ScanPage> {
   }
 
   String formatInputAmount(int value) => value.toString().replaceAllMapped(
-        RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => '.');
+      RegExp(r'\B(?=(\d{3})+(?!\d))'), (match) => '.');
 
   Future<void> confirm() async {
     if(!widget.store.canEdit){notice(context,'Viewer tidak dapat menyimpan hasil Smart Scan.');return;}
@@ -120,7 +127,7 @@ class _ScanPageState extends State<ScanPage> {
       );
       if (!mounted) return;
       setState(() {
-        savedTransactionId = result.transactionId;
+        savedTransactionId = result.transactionId>0?result.transactionId:null;
         uploadError = result.uploadError;
         stage = result.receiptSaved ? 3 : 4;
       });
@@ -164,8 +171,8 @@ class _ScanPageState extends State<ScanPage> {
 
   @override
   Widget build(BuildContext context) => !widget.store.canEdit
-    ? const ReadOnlyPage(title:'Smart Scan tidak tersedia untuk Viewer')
-    : Scaffold(
+      ? const ReadOnlyPage(title:'Smart Scan tidak tersedia untuk Viewer')
+      : Scaffold(
     body: SafeArea(
       child: Column(children: [
         const ScreenHeader(title: 'Smart Scan', subtitle: 'Pindai dan simpan foto struk', back: true),
@@ -259,11 +266,15 @@ class _ScanPageState extends State<ScanPage> {
             const SizedBox(height: 15),
             const LText('Transaksi tersimpan, foto belum tersimpan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
-            const CaptionText('Jangan simpan transaksi lagi. Cukup ulangi unggah foto untuk transaksi yang sama.'),
+            CaptionText(savedTransactionId==null
+                ? 'Transaksi sudah tercatat, tetapi ID-nya tidak tersedia. Jangan simpan ulang karena bisa membuat transaksi ganda.'
+                : 'Jangan simpan transaksi lagi. Cukup ulangi unggah foto untuk transaksi yang sama.'),
             const SizedBox(height: 8),
             LText(uploadError ?? 'Upload Cloudinary gagal', style: const TextStyle(fontSize: 11, color: kNegative)),
             const SizedBox(height: 16),
-            PrimaryButton(busy ? 'Mengunggah...' : 'Coba unggah foto lagi', onTap: busy ? null : retryUpload),
+            if(savedTransactionId!=null)PrimaryButton(
+                busy ? 'Mengunggah...' : 'Coba unggah foto lagi',
+                onTap: busy ? null : retryUpload),
             const SizedBox(height: 10),
             PrimaryButton('Kembali ke Transaksi', outline: true, onTap: () => Navigator.pop(context)),
           ],

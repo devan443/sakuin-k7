@@ -90,8 +90,38 @@ final SakuinStore store;final bool isDebt;
 class _DebtFormPageState extends State<DebtFormPage>{
   final amount=TextEditingController(),name=TextEditingController(),paid=TextEditingController(text:'0'),note=TextEditingController();
   late String account;
+  late bool isDebt;
+  DateTime transactionDate=DateTime.now();
+  DateTime? dueDate=DateTime.now().add(const Duration(days:30));
   bool saving=false, confirming=false;
-  @override void initState(){super.initState();account=widget.store.accounts.isEmpty?'':widget.store.accounts.first.id;
+
+  Future<void> chooseTransactionDate() async {
+    final selected=await showDatePicker(context:context,
+        initialDate:transactionDate,firstDate:DateTime(2020),lastDate:DateTime(2100),
+        helpText:'Pilih tanggal pinjaman');
+    if(!mounted || selected==null)return;
+    setState(() {
+      transactionDate=selected;
+      if(dueDate!=null && dueDate!.isBefore(selected)) {
+        final recommended=selected.add(const Duration(days:30));
+        final maxDate=DateTime(2100,12,31);
+        dueDate=recommended.isAfter(maxDate)?selected:recommended;
+      }
+    });
+  }
+
+  Future<void> chooseDueDate() async {
+    final first=transactionDate;
+    final current=dueDate==null || dueDate!.isBefore(first)?first:dueDate!;
+    final selected=await showDatePicker(context:context,
+        initialDate:current,firstDate:first,lastDate:DateTime(2100),
+        helpText:'Pilih tanggal jatuh tempo');
+    if(!mounted || selected==null)return;
+    setState(()=>dueDate=selected);
+  }
+  @override void initState(){super.initState();
+  isDebt=widget.isDebt;
+  account=widget.store.accounts.isEmpty?'':widget.store.accounts.first.id;
   amount.addListener(_updateRemaining);
   }
   void _updateRemaining(){if(mounted)setState((){});}
@@ -101,12 +131,13 @@ class _DebtFormPageState extends State<DebtFormPage>{
     if(saving||confirming)return;
     final val=amountOf(amount.text);
     if(name.text.trim().isEmpty || val<=0 || account.isEmpty){notice(context,'Isi nama pihak, nominal, dan rekening.');return;}
-    if(!widget.isDebt && widget.store.balance(account)<val){
+    if(!isDebt && widget.store.balance(account)<val){
       notice(context,'Saldo rekening sumber tidak cukup.');return;}
     final initialPaid=amountOf(paid.text);
     if(initialPaid>val){notice(context,'Pembayaran awal tidak boleh melebihi nominal.');return;}
     final newDebt=PocketDebt(id:makeId(),name:name.text.trim(),total:val,
-        remaining:val,isDebt:widget.isDebt,accountId:account,date:DateTime.now(),note:note.text.trim());
+        remaining:val,isDebt:isDebt,accountId:account,
+        date:transactionDate,dueDate:dueDate,note:note.text.trim());
     if(initialPaid>0) {
       notice(context,'Buat hutang/piutang dahulu dengan pembayaran awal Rp0. Setelah tersimpan, gunakan Perbarui Pembayaran.');
       return;
@@ -115,7 +146,7 @@ class _DebtFormPageState extends State<DebtFormPage>{
     setState(()=>confirming=true);
     final confirmed=await showDialog<bool>(context:context,builder:(dialog)=>AlertDialog(
       title:const LText('Konfirmasi dampak saldo'),
-      content:LText(widget.isDebt
+      content:LText(isDebt
           ? 'Backend saat ini menambah saldo rekening ketika hutang dibuat, lalu menguranginya saat dibayar. Lanjut hanya jika uang pinjaman benar-benar baru diterima.'
           : 'Backend saat ini mengurangi saldo rekening ketika piutang dibuat, lalu menambahnya saat dilunasi. Lanjut hanya jika uang benar-benar baru dipinjamkan.'),
       actions:[
@@ -136,40 +167,54 @@ class _DebtFormPageState extends State<DebtFormPage>{
   @override Widget build(BuildContext context)=>!widget.store.canEdit
       ? const ReadOnlyPage(title:'Hutang/Piutang hanya-baca')
       : Scaffold(body:SafeArea(child:Column(children:[
-    ScreenHeader(title:'Tambah ${widget.isDebt?'Hutang':'Piutang'}',back:true),
+    ScreenHeader(title:'Tambah ${isDebt?'Hutang':'Piutang'}',back:true),
     Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(16,10,16,20),children:[
-      SegmentedDisplay(options:const ['Hutang','Piutang'],active:widget.isDebt?0:1),const SizedBox(height:12),
+      SegmentedTabs(options:const ['Hutang','Piutang'],selected:isDebt?0:1,
+          onSelect:(n)=>setState(()=>isDebt=n==0)),const SizedBox(height:12),
       SakuinCard(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        CaptionText('Nominal ${widget.isDebt?'hutang':'piutang'}'),TextField(controller:amount,
+        CaptionText('Nominal ${isDebt?'hutang':'piutang'}'),TextField(controller:amount,
             keyboardType:TextInputType.number,
             inputFormatters:const [RupiahInputFormatter()],
             style:const TextStyle(fontSize:26,fontWeight:FontWeight.w800),
             decoration:const InputDecoration(prefixText:'Rp',hintText:'0',filled:false,
                 border:InputBorder.none,enabledBorder:InputBorder.none,focusedBorder:InputBorder.none,contentPadding:EdgeInsets.zero)),
       ])),const SizedBox(height:10),
-      FlatField(label:widget.isDebt?'Nama pemberi pinjaman':'Nama peminjam',controller:name,
+      FlatField(label:isDebt?'Nama pemberi pinjaman':'Nama peminjam',controller:name,
           hint:'Nama pihak terkait'),const SizedBox(height:10),
-      SakuinCard(color:kWhite,border:true,child:Row(children:[Expanded(child:Column(
-          crossAxisAlignment:CrossAxisAlignment.start,children:[const FieldLabel('Tanggal transaksi'),
-        LText(dateText(DateTime.now()),style:const TextStyle(fontSize:12))])),
-        Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const FieldLabel('Jatuh tempo'),LText(dateText(DateTime.now().add(const Duration(days:30))),
-              style:const TextStyle(fontSize:12))]))])),const SizedBox(height:10),
+      SakuinCard(color:kWhite,border:true,child:Row(children:[
+        Expanded(child:InkWell(onTap:chooseTransactionDate,borderRadius:BorderRadius.circular(8),
+            child:Padding(padding:const EdgeInsets.symmetric(vertical:8),
+                child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                  const FieldLabel('Tanggal transaksi'),
+                  Row(children:[Flexible(child:LText(dateText(transactionDate),
+                      style:const TextStyle(fontSize:12),maxLines:2)),
+                    const SizedBox(width:3),const Icon(Icons.calendar_month_outlined,size:16,color:kInk)]),
+                ])))),
+        const SizedBox(width:12),
+        Expanded(child:InkWell(onTap:chooseDueDate,borderRadius:BorderRadius.circular(8),
+            child:Padding(padding:const EdgeInsets.symmetric(vertical:8),
+                child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                  const FieldLabel('Jatuh tempo'),
+                  Row(children:[Flexible(child:LText(dueDate==null?'Belum ditentukan':dateText(dueDate!),
+                      style:const TextStyle(fontSize:12),maxLines:2)),
+                    const SizedBox(width:3),const Icon(Icons.calendar_month_outlined,size:16,color:kInk)]),
+                ])))),
+      ])),const SizedBox(height:10),
       const FieldLabel('Rekening sumber / penerima'),AccountPicker(store:widget.store,value:account,
           onChange:(v)=>setState(()=>account=v)),const SizedBox(height:5),
       const CaptionText('Catatan baru memengaruhi saldo rekening pada backend yang terpasang. Pinjaman lama yang sudah tercakup dalam saldo awal jangan dicatat ulang.'),
       const SizedBox(height:10),
-      FlatField(label:widget.isDebt?'Sudah dibayar (opsional)':'Sudah diterima (opsional)',controller:paid,
+      FlatField(label:isDebt?'Sudah dibayar (opsional)':'Sudah diterima (opsional)',controller:paid,
           numeric:true,hint:'Rp0'),
       const SizedBox(height:5),const CaptionText('Pembayaran awal harus Rp0. Pembayaran berikutnya dicatat melalui Perbarui Pembayaran.'),
       const SizedBox(height:10),
       FlatField(label:'Catatan',controller:note,hint:'Catatan pinjaman'),const SizedBox(height:12),
       SakuinCard(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        LText('Sisa ${widget.isDebt?'hutang':'piutang'}: ${money(amountOf(amount.text))}',
+        LText('Sisa ${isDebt?'hutang':'piutang'}: ${money(amountOf(amount.text))}',
             style:const TextStyle(fontSize:12,fontWeight:FontWeight.w700)),
         const CaptionText('Status awal: Belum dibayar'),
       ])),const SizedBox(height:12),
-      PrimaryButton(saving?'Menyimpan...':'Simpan ${widget.isDebt?'Hutang':'Piutang'}',
+      PrimaryButton(saving?'Menyimpan...':'Simpan ${isDebt?'Hutang':'Piutang'}',
           onTap:saving?null:save),
     ])),
   ])));

@@ -188,15 +188,28 @@ void openPage(BuildContext context,Widget child) {
 }
 
 class PeriodStrip extends StatelessWidget {
-  const PeriodStrip({required this.selected,required this.onSelect,super.key});
-  final int selected;final ValueChanged<int> onSelect;
+  const PeriodStrip({required this.selected,required this.onSelect,
+    required this.date,required this.onPickDate,super.key});
+  final int selected;
+  final DateTime date;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onPickDate;
   @override Widget build(BuildContext context)=>Row(children:[
     Container(decoration:BoxDecoration(color:kGray,borderRadius:BorderRadius.circular(24),border:Border.all(color:kLine)),
         child:Row(children:[_chip('Harian',0),_chip('Bulanan',1)])),
-    const Spacer(),const Icon(Icons.calendar_today_outlined,size:13),const SizedBox(width:5),
-    LText(selected==0?dateText(DateTime.now()):monthText(DateTime.now()),
-        style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700)),
-    const Icon(Icons.keyboard_arrow_down,size:15),
+    const Spacer(),
+    Flexible(child:InkWell(
+        onTap:onPickDate,
+        borderRadius:BorderRadius.circular(10),
+        child:Padding(padding:const EdgeInsets.symmetric(vertical:8,horizontal:3),
+            child:Row(mainAxisSize:MainAxisSize.min,children:[
+              const Icon(Icons.calendar_month_outlined,size:16),
+              const SizedBox(width:5),
+              Flexible(child:LText(selected==0?dateText(date):monthText(date),
+                  style:const TextStyle(fontSize:11,fontWeight:FontWeight.w700),
+                  maxLines:1,overflow:TextOverflow.ellipsis)),
+              const Icon(Icons.keyboard_arrow_down,size:16),
+            ])))),
   ]);
   Widget _chip(String s,int index)=>InkWell(onTap:()=>onSelect(index),child:Container(
       padding:const EdgeInsets.symmetric(horizontal:12,vertical:7),

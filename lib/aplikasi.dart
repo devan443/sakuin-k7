@@ -208,17 +208,20 @@ class PocketEntry {
 class PocketDebt {
   PocketDebt({required this.id, required this.name, required this.total,
     required this.remaining, required this.isDebt, required this.accountId,
-    required this.date, this.note=''});
+    required this.date, this.dueDate, this.note=''});
   String id,name,accountId,note;
   int total,remaining;
   bool isDebt;
   DateTime date;
+  DateTime? dueDate;
   Map<String,dynamic> toJson()=>{'id':id,'name':name,'total':total,'remaining':remaining,
-    'isDebt':isDebt,'accountId':accountId,'date':date.toIso8601String(),'note':note};
+    'isDebt':isDebt,'accountId':accountId,'date':date.toIso8601String(),
+    'dueDate':dueDate?.toIso8601String(),'note':note};
   factory PocketDebt.fromJson(Map<String,dynamic> j) => PocketDebt(
       id:j['id'] as String,name:j['name'] as String,total:(j['total'] as num).toInt(),
       remaining:(j['remaining'] as num).toInt(),isDebt:j['isDebt'] as bool,
       accountId:j['accountId'] as String,date:DateTime.parse(j['date'] as String),
+      dueDate:j['dueDate']==null?null:DateTime.tryParse('${j['dueDate']}'),
       note:(j['note']??'') as String);
 }
 
@@ -238,12 +241,12 @@ class _SakuinShellState extends State<SakuinShell> {
   int index=0;
   @override Widget build(BuildContext context)=>AnimatedBuilder(animation:widget.store,builder:(context,_)=>Scaffold(
     body:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:480),
-      child:SafeArea(child:IndexedStack(index:index,children:[
-        TransactionsPage(store:widget.store),AccountsPage(store:widget.store),
-        RecapPage(store:widget.store),DebtPage(store:widget.store),SettingsPage(store:widget.store),
-      ])))),
+        child:SafeArea(child:IndexedStack(index:index,children:[
+          TransactionsPage(store:widget.store),AccountsPage(store:widget.store),
+          RecapPage(store:widget.store),DebtPage(store:widget.store),SettingsPage(store:widget.store),
+        ])))),
     bottomNavigationBar:SafeArea(top:false,child:Center(heightFactor:1,child:ConstrainedBox(
-      constraints:const BoxConstraints(maxWidth:480),child:Container(
+        constraints:const BoxConstraints(maxWidth:480),child:Container(
         padding:const EdgeInsets.fromLTRB(4,8,4,8),
         decoration:const BoxDecoration(color:kWhite,border:Border(top:BorderSide(color:kLine))),
         child:Row(children:[
@@ -255,15 +258,15 @@ class _SakuinShellState extends State<SakuinShell> {
         ]))))),
   ));
   Widget _tab(String label,IconData icon,int idx)=>Expanded(child:InkWell(
-    onTap:()=>setState(()=>index=idx),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      Container(height:29,width:40,decoration:BoxDecoration(color:index==idx?kBlueTint:Colors.transparent,
+      onTap:()=>setState(()=>index=idx),child:Column(mainAxisSize:MainAxisSize.min,children:[
+    Container(height:29,width:40,decoration:BoxDecoration(color:index==idx?kBlueTint:Colors.transparent,
         borderRadius:BorderRadius.circular(14)),
         child:Icon(icon,color:index==idx?kInk:kMute,size:19)),
-      const SizedBox(height:2),SizedBox(height:23,child:Center(child:LText(
+    const SizedBox(height:2),SizedBox(height:23,child:Center(child:LText(
         AppLanguage.code=='en' && idx==3 ? 'Debts' : label,
         textAlign:TextAlign.center,
         style:TextStyle(fontSize:9,color:index==idx?kInk:kMute,
-        fontWeight:index==idx?FontWeight.w800:FontWeight.w400),maxLines:2,overflow:TextOverflow.ellipsis))),
-    ])));
+            fontWeight:index==idx?FontWeight.w800:FontWeight.w400),maxLines:2,overflow:TextOverflow.ellipsis))),
+  ])));
 }
 
